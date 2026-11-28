@@ -111,7 +111,7 @@ namespace Wagenheimer.NativeSocial.Editor
 
         public static bool HasLooseAssetCopy() => FindLoosePluginRoots().Count > 0;
 
-        [MenuItem("Tools/Wagenheimer/Native Social/Install Google Play Games (UPM)...", priority = 2)]
+        [MenuItem("Tools/Wagenheimer/Native Social/Install Google Play Games (UPM)...", priority = 27)]
         public static void InstallMenu() => Install();
 
         [MenuItem("Tools/Wagenheimer/Native Social/Install Google Play Games (UPM)...", true)]

@@ -6,7 +6,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
 {
     public static class NativeSocialDebugOverlayEditor
     {
-        [MenuItem("Tools/Wagenheimer/Native Social/Add Native Social Debug Overlay to Scene", priority = 20)]
+        [MenuItem("Tools/Wagenheimer/Native Social/Add Native Social Debug Overlay to Scene", priority = 45)]
         public static void AddDebugOverlayToScene()
         {
             var existing = Object.FindFirstObjectByType<NativeSocialDebugOverlay>();

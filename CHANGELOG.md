@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- menu: the package's items now sit on a fixed alphabetical slot under **Tools ▸ Wagenheimer** (Package Hub first, Check for Updates last); internal order unchanged
+
 ## [1.49.0] - 2026-11-06
 - feat(map): `AchievementTierMap.Platforms` chooses the stores a game ships achievements on (Android, Apple, Steam, any combination). A disabled store gets an empty map, and the audit and checklist stop counting its missing IDs.
 - feat(map): `UseAppDeployHub` hides the AppDeployHub tools. They are also hidden when neither Google Play nor Game Center is enabled.

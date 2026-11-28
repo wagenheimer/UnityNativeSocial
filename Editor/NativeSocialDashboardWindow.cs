@@ -32,10 +32,10 @@ namespace Wagenheimer.NativeSocial.Editor
         private VisualElement _root;
         private ScrollView _contentContainer;
 
-        [MenuItem("Tools/Wagenheimer/Native Social/Dashboard...", priority = 0)]
+        [MenuItem("Tools/Wagenheimer/Native Social/Dashboard...", priority = 25)]
         public static void OpenDashboard() => Open(Tab.SetupAudit);
 
-        [MenuItem("Tools/Wagenheimer/Native Social/Steam Setup...", priority = 15)]
+        [MenuItem("Tools/Wagenheimer/Native Social/Steam Setup...", priority = 40)]
         public static void OpenSteamSetupTab() => Open(Tab.SteamSetup);
 
         public static void ShowWindow() => Open(Tab.SetupAudit);

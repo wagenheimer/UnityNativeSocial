@@ -20,7 +20,7 @@ namespace Wagenheimer.NativeSocial.Editor
         private const string SetupTypeName = "GooglePlayGames.Editor.GPGSAndroidSetupUI";
         private const string SetupMethodName = "PerformSetup";
 
-        [MenuItem("Tools/Wagenheimer/Native Social/Set Google Play Games Application ID...", priority = 3)]
+        [MenuItem("Tools/Wagenheimer/Native Social/Set Google Play Games Application ID...", priority = 28)]
         internal static void OpenWindow() => NativeSocialDashboardWindow.Open(NativeSocialDashboardWindow.Tab.PlayGamesSetup);
 
         /// <summary>
