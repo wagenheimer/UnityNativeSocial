@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-05
+- 8e3c745 feat: hide this debug overlay with the shared Wagenheimer switch
+
 ## [1.51.4] - 2026-12-05
 - c20bd61 fix(steam): fill {0} targets and use Steam's brazilian/latam language codes in the pack
 
