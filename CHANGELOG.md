@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- fix(steam): the Steam pack's localization CSV no longer writes an unresolved `{0}` in names and descriptions ("Clear {0} snow blocks."); it is replaced with the tier target, the same number written as `progress_stat_max`, in every language column.
+- fix(steam): language columns are now chosen from the I2 language code first, then the name. Brazilian Portuguese (`pt`, `pt-BR`, "Portuguese", "Portuguese (Brazil)") is now `brazilian`; `portuguese` (Portugal) is kept only for `pt-PT` / "Portuguese (Portugal)". Latin American Spanish (`es-419`) is now `latam`, `zh-TW` is `tchinese`, and the other Steam languages (Arabic, Bulgarian, Danish, Finnish, Greek, Hungarian, Indonesian, Norwegian, Romanian, Swedish, Thai, Ukrainian, Vietnamese) are recognised. A second I2 language that maps to a column already taken is skipped and listed in the README.
+
 ## [1.51.3] - 2026-11-28
 - 2056cef chore: re-slot menu under Tools/Wagenheimer
 

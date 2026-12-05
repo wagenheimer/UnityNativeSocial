@@ -21,28 +21,101 @@ namespace Wagenheimer.NativeSocial.Editor
         private const string Permission = "Client";
         private const float UnachievedBrightness = 0.6f;
 
-        // Steam's language API codes. A language missing here is skipped and reported in the README.
-        private static readonly Dictionary<string, string> SteamLanguages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        // Steam's language API codes (https://partner.steamgames.com/doc/store/localization/languages), looked
+        // up first by the I2 language code, then by the I2 language name. A language that matches neither is
+        // skipped and reported in the README. Steam's "portuguese" is Portugal and "spanish" is Spain: a bare
+        // "Portuguese"/"pt" means Brazilian Portuguese here, because that is what these games ship.
+        private static readonly Dictionary<string, string> SteamLanguagesByCode = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "English", "english" },
-            { "German", "german" },
-            { "Spanish", "spanish" },
-            { "French", "french" },
-            { "Italian", "italian" },
-            { "Dutch", "dutch" },
-            { "Portuguese (Brasil)", "brazilian" },
-            { "Portuguese (Brazil)", "brazilian" },
-            { "Portuguese", "portuguese" },
-            { "Japanese", "japanese" },
-            { "Russian", "russian" },
-            { "Polish", "polish" },
-            { "Czech", "czech" },
-            { "Korean", "koreana" },
+            { "ar", "arabic" },
+            { "bg", "bulgarian" },
+            { "zh", "schinese" },
+            { "zh-CN", "schinese" },
+            { "zh-SG", "schinese" },
+            { "zh-Hans", "schinese" },
+            { "zh-TW", "tchinese" },
+            { "zh-HK", "tchinese" },
+            { "zh-Hant", "tchinese" },
+            { "cs", "czech" },
+            { "da", "danish" },
+            { "nl", "dutch" },
+            { "en", "english" },
+            { "fi", "finnish" },
+            { "fr", "french" },
+            { "de", "german" },
+            { "el", "greek" },
+            { "hu", "hungarian" },
+            { "id", "indonesian" },
+            { "it", "italian" },
+            { "ja", "japanese" },
+            { "ko", "koreana" },
+            { "no", "norwegian" },
+            { "nb", "norwegian" },
+            { "pl", "polish" },
+            { "pt", "brazilian" },
+            { "pt-BR", "brazilian" },
+            { "pt-PT", "portuguese" },
+            { "ro", "romanian" },
+            { "ru", "russian" },
+            { "es", "spanish" },
+            { "es-ES", "spanish" },
+            { "es-419", "latam" },
+            { "es-MX", "latam" },
+            { "es-AR", "latam" },
+            { "sv", "swedish" },
+            { "th", "thai" },
+            { "tr", "turkish" },
+            { "uk", "ukrainian" },
+            { "vi", "vietnamese" },
+        };
+
+        private static readonly Dictionary<string, string> SteamLanguagesByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Arabic", "arabic" },
+            { "Bulgarian", "bulgarian" },
             { "Chinese", "schinese" },
             { "Chinese (Simplified)", "schinese" },
             { "Chinese (Traditional)", "tchinese" },
+            { "Czech", "czech" },
+            { "Danish", "danish" },
+            { "Dutch", "dutch" },
+            { "English", "english" },
+            { "Finnish", "finnish" },
+            { "French", "french" },
+            { "German", "german" },
+            { "Greek", "greek" },
+            { "Hungarian", "hungarian" },
+            { "Indonesian", "indonesian" },
+            { "Italian", "italian" },
+            { "Japanese", "japanese" },
+            { "Korean", "koreana" },
+            { "Norwegian", "norwegian" },
+            { "Polish", "polish" },
+            { "Portuguese", "brazilian" },
+            { "Portuguese (Brazil)", "brazilian" },
+            { "Portuguese (Brasil)", "brazilian" },
+            { "Brazilian Portuguese", "brazilian" },
+            { "Portuguese (Portugal)", "portuguese" },
+            { "Romanian", "romanian" },
+            { "Russian", "russian" },
+            { "Spanish", "spanish" },
+            { "Spanish (Spain)", "spanish" },
+            { "Spanish (Latin America)", "latam" },
+            { "Spanish (Latin Americas)", "latam" },
+            { "Spanish (Mexico)", "latam" },
+            { "Swedish", "swedish" },
+            { "Thai", "thai" },
             { "Turkish", "turkish" },
+            { "Ukrainian", "ukrainian" },
+            { "Vietnamese", "vietnamese" },
         };
+
+        /// <summary>One column of the localization CSV: the I2 language it reads and Steam's code for it.</summary>
+        internal struct LanguageColumn
+        {
+            public string Language;
+            public string SteamCode;
+        }
 
         /// <summary>Summary of one export, for the dialog and for callers that verify it.</summary>
         public struct Result
@@ -74,8 +147,7 @@ namespace Wagenheimer.NativeSocial.Editor
         {
             var entries = map.Entries.Where(entry => !string.IsNullOrEmpty(entry.SteamAchievement)).ToList();
             var languages = I2Bridge.IsAvailable ? I2Bridge.GetLanguages() : new List<string> { I2Bridge.DefaultLanguage };
-            var skipped = languages.Where(language => !SteamLanguages.ContainsKey(language)).ToList();
-            languages = languages.Where(SteamLanguages.ContainsKey).ToList();
+            var columns = BuildLanguageColumns(languages, I2Bridge.IsAvailable ? I2Bridge.GetLanguageCode : (Func<string, string>)(_ => null), out var skipped);
 
             Directory.CreateDirectory(folder);
             var iconsFolder = Path.Combine(folder, "icons");
@@ -83,7 +155,7 @@ namespace Wagenheimer.NativeSocial.Editor
 
             var prefix = string.IsNullOrWhiteSpace(map.SteamAppId) ? string.Empty : map.SteamAppId.Trim() + "-";
             Write(Path.Combine(folder, $"{prefix}achievements-definitions.csv"), BuildDefinitions(entries));
-            Write(Path.Combine(folder, $"{prefix}achievements-localization.csv"), BuildLocalization(map, entries, languages));
+            Write(Path.Combine(folder, $"{prefix}achievements-localization.csv"), BuildLocalization(map, entries, columns));
 
             var stats = BuildStats(entries);
             Write(Path.Combine(folder, "stats-to-create.csv"), BuildStatsCsv(stats));
@@ -155,22 +227,71 @@ namespace Wagenheimer.NativeSocial.Editor
                     "false",
                     hasProgress ? Cell(entry.SteamStat) : string.Empty,
                     hasProgress ? "0" : string.Empty,
-                    hasProgress ? entry.StepsToUnlock.ToString() : string.Empty));
+                    hasProgress ? entry.StepsToUnlock.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
             }
 
             return csv.ToString();
         }
 
-        private static string BuildLocalization(AchievementTierMap map, List<AchievementTierEntry> entries, List<string> languages)
+        /// <summary>
+        /// Steam's API language code for an I2 language: the I2 code decides first (it tells pt-BR from pt-PT),
+        /// then the language name. Null when neither is known to Steam.
+        /// </summary>
+        internal static string SteamLanguageCode(string language, string i2Code)
+        {
+            if (!string.IsNullOrWhiteSpace(i2Code))
+            {
+                var code = i2Code.Trim().Replace('_', '-');
+                if (SteamLanguagesByCode.TryGetValue(code, out var byCode)) return byCode;
+            }
+
+            return !string.IsNullOrWhiteSpace(language) && SteamLanguagesByName.TryGetValue(language.Trim(), out var byName) ? byName : null;
+        }
+
+        /// <summary>
+        /// The localization columns for the project's languages, in their order. A language with no Steam code,
+        /// or whose Steam code an earlier language already took, goes to <paramref name="skipped"/>.
+        /// </summary>
+        internal static List<LanguageColumn> BuildLanguageColumns(List<string> languages, Func<string, string> i2CodeOf, out List<string> skipped)
+        {
+            var columns = new List<LanguageColumn>();
+            skipped = new List<string>();
+            foreach (var language in languages)
+            {
+                var steamCode = SteamLanguageCode(language, i2CodeOf?.Invoke(language));
+                if (steamCode == null || columns.Any(column => column.SteamCode == steamCode))
+                {
+                    skipped.Add(language);
+                    continue;
+                }
+
+                columns.Add(new LanguageColumn { Language = language, SteamCode = steamCode });
+            }
+
+            return columns;
+        }
+
+        /// <summary>
+        /// Replaces the <c>{0}</c> placeholder of an achievement text with the tier's target, the same number
+        /// written as <c>progress_stat_max</c>. Steam shows the text as is, so a placeholder must never reach it.
+        /// A text without a placeholder, or a tier without a target, is returned unchanged.
+        /// </summary>
+        internal static string FillTarget(string text, AchievementTierEntry entry)
+        {
+            if (string.IsNullOrEmpty(text) || entry.StepsToUnlock <= 0) return text;
+            return text.Replace("{0}", entry.StepsToUnlock.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        internal static string BuildLocalization(AchievementTierMap map, List<AchievementTierEntry> entries, List<LanguageColumn> columns)
         {
             var csv = new StringBuilder();
-            csv.AppendLine("api_name,field," + string.Join(",", languages.Select(language => SteamLanguages[language])));
+            csv.AppendLine("api_name,field," + string.Join(",", columns.Select(column => column.SteamCode)));
             foreach (var entry in entries)
             {
-                csv.AppendLine(Cell(entry.SteamAchievement) + ",name," + string.Join(",", languages.Select(language =>
-                    Cell(AchievementTextResolver.Name(map, entry, language).Text))));
-                csv.AppendLine(Cell(entry.SteamAchievement) + ",description," + string.Join(",", languages.Select(language =>
-                    Cell(AchievementTextResolver.Earned(entry, language).Text))));
+                csv.AppendLine(Cell(entry.SteamAchievement) + ",name," + string.Join(",", columns.Select(column =>
+                    Cell(FillTarget(AchievementTextResolver.Name(map, entry, column.Language).Text, entry)))));
+                csv.AppendLine(Cell(entry.SteamAchievement) + ",description," + string.Join(",", columns.Select(column =>
+                    Cell(FillTarget(AchievementTextResolver.Earned(entry, column.Language).Text, entry)))));
             }
 
             return csv.ToString();
