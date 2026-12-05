@@ -424,6 +424,18 @@ Universal in-game UI Toolkit debug panel for testing achievements, authenticatio
 - **Live Event Log**: Real-time console tracking all `Report`, `Authenticate`, and `SubmitScore` calls with timestamps and severity highlights.
 - **Mobile-Friendly**: Live zoom adjustment (`A-` / `A+`) and full-screen maximize (`⛶`) with PlayerPrefs persistence.
 
+### Hiding every Wagenheimer debug overlay at once
+
+For screenshots, trailers or store captures, **Tools ▸ Wagenheimer ▸ Debug Overlays** (Package Hub) turns off
+every Wagenheimer overlay together (POOLS, console, RATE, SOCIAL, TRACK, ADS, BUILD, IAP):
+
+- **Hide All Debug Overlays**: hides them in Play Mode right away (PlayerPrefs key `Wagenheimer.DebugOverlays.Hidden` = 1);
+  untick it and they come back. Game code can do the same with `DebugOverlayGate.SetHidden(true)`, also in a development build.
+- **Strip From Builds (current platform)**: adds the `WAGENHEIMER_NO_DEBUG_OVERLAYS` scripting define, so no overlay is created
+  at all, in the Editor or in builds.
+
+Without Package Hub, set that key or define yourself. This overlay's own settings keep working; the shared switch only adds an "off".
+
 ## Contributing: compile check before pushing
 
 The CI only bumps the version and tags; it cannot compile the package (no Unity license on the runner). Most of
