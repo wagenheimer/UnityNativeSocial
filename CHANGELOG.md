@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.54.0] - 2026-12-06
+- 38b452a feat(automation): no-dialog API for AI agents, Play Games id from AppDeployHub, smarter audit
+
 ### Added
 - feat(automation): `NativeSocialAutomation`, public static calls for everything the windows do with a button (Status, Audit, ApplyAuditFixes, ListApps, SelectApps, Send, Pull, InstallPlayGamesPlugin, SetupPlayGames), with no dialogs, so an AI agent can drive an open editor through `unity command script eval`. See AI_AUTOMATION.md.
 - feat(playgames): the Play Games application id comes from the Android app in AppDeployHub, so the Play Games tab can be filled without typing it.
