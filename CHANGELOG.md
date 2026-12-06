@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.53.0] - 2026-12-06
+- 587b45e feat(appdeployhub): upload each achievement's own icon on Send
+
 ### Added
 - feat(appdeployhub): the map has a Google Play icon folder and a Game Center icon folder. Send to AppDeployHub now also uploads each achievement's own icon (matched by Steam API name, name term or key), and when a store push is ticked it is queued after the icons, so the store receives them. A new "Upload icons" button sends only the icons.
 
