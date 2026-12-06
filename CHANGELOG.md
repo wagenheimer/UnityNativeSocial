@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- feat(appdeployhub): "Sign in with browser" is the main way to connect. It opens AppDeployHub in the default browser; you sign in there (password, passkey, 2FA, Google/GitHub) and click Allow, and the editor receives its key by itself, over a loopback address with PKCE. No password is typed into Unity. E-mail + password and a pasted API key are still there under Advanced.
+- feat(automation): `NativeSocialAutomation.SignInWithBrowser()` (poll `IsBusy` / `LastReport`), `CancelSignIn()` and `SignOut()`, so an AI agent driving the editor through the Unity CLI can get a session without anyone typing a password. See AI_AUTOMATION.md.
+
+### Changed
+- AppDeployHub's server URL defaults to https://appdeployhub.com; the field only matters for a self-hosted server (Advanced).
+
 ## [1.54.1] - 2026-12-06
 - 3ee122a fix(gpgs): treat Unity's own External Dependency Manager as installed
 - a1d7e93 fix(automation): install the Play Games plugin with no dialog when automation runs it

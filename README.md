@@ -363,12 +363,14 @@ starting point for writing your own importer against Google Play Console / App S
 
 The achievement editor has a **☁ AppDeployHub** card that pushes the whole map to AppDeployHub through its API:
 
-1. Enter the **Server URL** (https; plain http only for localhost) and sign in with your **AppDeployHub e-mail and
-   password**. AppDeployHub checks them with the same rules as the website (same lockout) and issues a key for this
-   machine *automatically* - you never see, copy or manage it, and the **password is never stored or logged**. The key
-   acts as your account, so **one sign-in covers every app in every studio you own**; it is kept in your Editor
-   preferences (tied to that server) and can be revoked per device in AppDeployHub (**Studio > API keys**) or with
-   **Sign out**.
+1. Click **🌐 Sign in with browser**. AppDeployHub (https://appdeployhub.com by default) opens in your browser; sign
+   in there the way you always do (password, passkey, 2FA, Google/GitHub), or you already are, and click **Allow**.
+   The editor receives a key for this machine *automatically* through a one-time code sent to
+   `http://127.0.0.1:<port>` and protected by PKCE. You never see, copy or manage it, and **no password passes
+   through Unity**. The key acts as your account, so **one sign-in covers every app in every studio you own**. It is
+   kept in your Editor preferences (tied to that server) and can be revoked per device in AppDeployHub
+   (**Settings > Sessions**) or with **Sign out**. *Advanced* still has e-mail + password sign-in and the server URL
+   (for a self-hosted AppDeployHub).
 2. Pick the app(s) from the searchable list: records are grouped per game and badged **Android** / **iOS** with their
    package / bundle id. Tick **both** store records of your game - Android receives the Google Play achievements, iOS
    the Game Center ones (the project's Android and iOS identifiers are preselected, siblings included; the

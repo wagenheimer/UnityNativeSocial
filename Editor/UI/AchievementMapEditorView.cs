@@ -323,9 +323,29 @@ namespace Wagenheimer.NativeSocial.Editor.UI
         private VisualElement BuildAppDeployHubCard()
         {
             var card = NativeSocialUIStyle.CreateCard("☁ AppDeployHub",
-                "Send these achievements straight to AppDeployHub: sign in with your AppDeployHub e-mail and password, pick the app, send. No file to upload and no key to copy. Texts go in English plus every other I2 language that has a real translation.");
+                "Send these achievements straight to AppDeployHub: sign in with your browser, pick the app, send. No password typed into Unity, no file to upload and no key to copy. Texts go in English plus every other I2 language that has a real translation.");
 
-            var url = new TextField("Server URL") { value = AppDeployHubSettings.BaseUrl, tooltip = "e.g. https://your-appdeployhub.example.com (https required; plain http only for localhost)" };
+            if (AppDeployHubSettings.IsSignedIn)
+            {
+                AddSignedInRow(card);
+                if (_hubApps.Length == 0 && !_hubAppsRequested)
+                {
+                    _hubAppsRequested = true;
+                    LoadHubApps();
+                }
+                AddAppAndSendControls(card);
+            }
+            else
+            {
+                AddSignInForm(card);
+            }
+
+            return card;
+        }
+
+        private TextField CreateServerUrlField()
+        {
+            var url = new TextField("Server URL") { value = AppDeployHubSettings.BaseUrl, tooltip = $"Default: {AppDeployHubSettings.DefaultBaseUrl}. Change only for a self-hosted AppDeployHub (https required; plain http only for localhost)." };
             url.RegisterCallback<FocusOutEvent>(_ =>
             {
                 if (url.value == AppDeployHubSettings.BaseUrl) return;
@@ -334,38 +354,74 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                 _hubAppsRequested = false;
                 RebuildHubCard(); // a session belongs to one server, so the signed-in state may change
             });
-            card.Add(url);
-
-            if (AppDeployHubSettings.IsSignedIn) AddSignedInRow(card);
-            else AddSignInForm(card, url);
-
-            if (AppDeployHubSettings.IsSignedIn)
-            {
-                if (_hubApps.Length == 0 && !_hubAppsRequested)
-                {
-                    _hubAppsRequested = true;
-                    LoadHubApps();
-                }
-                AddAppAndSendControls(card);
-            }
-
-            return card;
+            return url;
         }
 
-        private void AddSignInForm(VisualElement card, TextField url)
+        private void OnSignedIn()
         {
+            _hubApps = Array.Empty<AppDeployHubClient.AppSummary>();
+            _hubAppsRequested = false;
+            RebuildHubCard();
+        }
+
+        private void AddSignInForm(VisualElement card)
+        {
+            // Primary path: the browser. The user signs in on AppDeployHub (or already is) and clicks Allow; the key comes back by itself.
+            var browserRow = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, marginTop = 6 } };
+            var browser = NativeSocialUIStyle.CreateButton(string.Empty, null, primary: true);
+            NativeSocialUIStyle.ApplyIconText(browser, AppDeployHubBrowserSignIn.IsRunning ? "⏳ Waiting for the browser…" : "🌐 Sign in with browser");
+            browser.SetEnabled(!AppDeployHubBrowserSignIn.IsRunning);
+            browser.tooltip = $"Opens {AppDeployHubSettings.BaseUrl} in your browser. Sign in there and click Allow: Unity receives a key for this computer. Your password never passes through Unity.";
+            browserRow.Add(browser);
+
+            var cancel = NativeSocialUIStyle.CreateButton("Cancel", () => AppDeployHubBrowserSignIn.Cancel());
+            cancel.style.display = AppDeployHubBrowserSignIn.IsRunning ? DisplayStyle.Flex : DisplayStyle.None;
+            browserRow.Add(cancel);
+            card.Add(browserRow);
+
+            var hint = new Label(AppDeployHubBrowserSignIn.IsRunning
+                ? "Finish in the browser window that opened (sign in, then Allow). This card updates by itself."
+                : $"Server: {AppDeployHubSettings.BaseUrl}")
+            { style = { color = NativeSocialUIStyle.ColorTextMuted, whiteSpace = WhiteSpace.Normal, marginTop = 2 } };
+            card.Add(hint);
+
+            browser.clicked += () =>
+            {
+                var started = AppDeployHubBrowserSignIn.Start((ok, message) =>
+                {
+                    if (ok)
+                    {
+                        Debug.Log("[NativeSocial] " + message);
+                        OnSignedIn();
+                    }
+                    else
+                    {
+                        RebuildHubCard();
+                        EditorUtility.DisplayDialog("AppDeployHub sign-in", message, "OK");
+                    }
+                });
+                if (started) RebuildHubCard(); // shows "Waiting for the browser…" + Cancel
+            };
+
+            // Fallbacks: another server, e-mail + password, or a pasted API key (CI).
+            var advanced = new Foldout { text = "Advanced: other server, e-mail + password, or an API key", value = false, style = { marginTop = 8 } };
+            var url = CreateServerUrlField();
+            advanced.Add(url);
+
+            advanced.Add(new Label("Sign in with e-mail + password") { style = { unityFontStyleAndWeight = FontStyle.Bold, marginTop = 6 } });
             var email = new TextField("E-mail") { value = AppDeployHubSettings.Email };
             var password = new TextField("Password") { isPasswordField = true, tooltip = "Used once to sign in. It is never stored or logged." };
-            card.Add(email);
-            card.Add(password);
+            advanced.Add(email);
+            advanced.Add(password);
 
-            var signIn = NativeSocialUIStyle.CreateButton("🔑 Sign in", null, primary: true);
-            signIn.style.marginTop = 6;
+            var signIn = NativeSocialUIStyle.CreateButton(string.Empty, null);
+            NativeSocialUIStyle.ApplyIconText(signIn, "🔑 Sign in");
+            signIn.style.marginTop = 4;
             void DoSignIn()
             {
                 if (_hubBusy) return;
                 AppDeployHubSettings.BaseUrl = url.value;
-                var urlError = AppDeployHubClient.ValidateBaseUrl(url.value);
+                var urlError = AppDeployHubClient.ValidateBaseUrl(AppDeployHubSettings.BaseUrl);
                 if (urlError != null) { EditorUtility.DisplayDialog("AppDeployHub", urlError, "OK"); return; }
                 if (string.IsNullOrWhiteSpace(email.value) || string.IsNullOrEmpty(password.value))
                 {
@@ -394,9 +450,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                     var login = AppDeployHubClient.ParseLogin(response.Body);
                     AppDeployHubSettings.StoreToken(login.token);
                     if (!string.IsNullOrEmpty(login.email)) AppDeployHubSettings.Email = login.email;
-                    _hubApps = Array.Empty<AppDeployHubClient.AppSummary>();
-                    _hubAppsRequested = false;
-                    RebuildHubCard();
+                    OnSignedIn();
                 });
             }
             signIn.clicked += DoSignIn;
@@ -404,20 +458,18 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             {
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) DoSignIn();
             });
-            card.Add(signIn);
+            advanced.Add(signIn);
 
-            // CI or an account that can't sign in with a password: paste a studio API key instead.
-            var advanced = new Foldout { text = "Advanced: use an API key instead (CI, or an account that can't sign in by password)", value = false, style = { marginTop = 6 } };
-            var key = new TextField("API key") { isPasswordField = true, tooltip = "Created in AppDeployHub: Studio > API keys. Stored only in your Editor preferences (or read from the " + AppDeployHubSettings.TokenEnvVar + " environment variable)." };
+            // CI or an account that can't sign in at all from here: paste a key instead.
+            advanced.Add(new Label("Or use an API key (CI)") { style = { unityFontStyleAndWeight = FontStyle.Bold, marginTop = 8 } });
+            var key = new TextField("API key") { isPasswordField = true, tooltip = "Created in AppDeployHub: Settings > Sessions (personal key) or Studio > API keys. Stored only in your Editor preferences (or read from the " + AppDeployHubSettings.TokenEnvVar + " environment variable)." };
             advanced.Add(key);
             advanced.Add(NativeSocialUIStyle.CreateButton("Use this key", () =>
             {
                 if (string.IsNullOrWhiteSpace(key.value)) return;
                 AppDeployHubSettings.BaseUrl = url.value;
                 AppDeployHubSettings.StoreToken(key.value);
-                _hubApps = Array.Empty<AppDeployHubClient.AppSummary>();
-                _hubAppsRequested = false;
-                RebuildHubCard();
+                OnSignedIn();
             }));
             card.Add(advanced);
         }
@@ -427,7 +479,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             var row = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, marginTop = 6 } };
             var who = AppDeployHubSettings.TokenFromEnvironment
                 ? $"✔ Using the key from the {AppDeployHubSettings.TokenEnvVar} environment variable"
-                : $"✔ Signed in{(string.IsNullOrEmpty(AppDeployHubSettings.Email) ? string.Empty : " as " + AppDeployHubSettings.Email)}";
+                : $"✔ Signed in{(string.IsNullOrEmpty(AppDeployHubSettings.Email) ? string.Empty : " as " + AppDeployHubSettings.Email)} at {AppDeployHubSettings.BaseUrl}";
             row.Add(new Label(who) { style = { flexGrow = 1, color = NativeSocialUIStyle.ColorSuccess } });
 
             if (!AppDeployHubSettings.TokenFromEnvironment)

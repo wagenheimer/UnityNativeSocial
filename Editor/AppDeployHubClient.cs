@@ -22,6 +22,9 @@ namespace Wagenheimer.NativeSocial.Editor
     internal static class AppDeployHubSettings
     {
         public const string TokenEnvVar = "APPDEPLOYHUB_API_KEY";
+
+        /// <summary>The AppDeployHub server used when the project has not set another one.</summary>
+        public const string DefaultBaseUrl = "https://appdeployhub.com";
         private const string FilePath = "ProjectSettings/NativeSocialAppDeployHub.json";
         private const string TokenPref = "NativeSocial.AppDeployHub.ApiKey";
         private const string TokenServerPref = "NativeSocial.AppDeployHub.ApiKeyServer";
@@ -62,8 +65,14 @@ namespace Wagenheimer.NativeSocial.Editor
 
         public static string BaseUrl
         {
-            get => Current.baseUrl;
-            set { Current.baseUrl = (value ?? string.Empty).Trim(); Save(); }
+            get => string.IsNullOrWhiteSpace(Current.baseUrl) ? DefaultBaseUrl : Current.baseUrl;
+            set
+            {
+                var trimmed = (value ?? string.Empty).Trim();
+                // The default is not written to the project file, so a later change of the default still applies.
+                Current.baseUrl = string.Equals(trimmed.TrimEnd('/'), DefaultBaseUrl, StringComparison.OrdinalIgnoreCase) ? string.Empty : trimmed;
+                Save();
+            }
         }
 
         public static string AppId => Current.appId;
@@ -145,6 +154,7 @@ namespace Wagenheimer.NativeSocial.Editor
         [Serializable] private class AppList { public AppSummary[] items; }
         [Serializable] private class ErrorBody { public string error; }
         [Serializable] private class LoginRequest { public string email; public string password; public string deviceName; }
+        [Serializable] private class RedeemRequest { public string code; public string codeVerifier; public string redirectUri; }
         [Serializable] internal class StudioSummary { public string id; public string name; }
         [Serializable] internal class LoginResult { public string token; public string email; public string deviceName; public StudioSummary[] studios; }
 
@@ -209,6 +219,15 @@ namespace Wagenheimer.NativeSocial.Editor
                 JsonUtility.ToJson(new LoginRequest { email = email, password = password, deviceName = DeviceName }),
                 authenticated: false);
 
+        /// <summary>
+        /// Finishes "Sign in with browser": trades the one-time code the browser brought back, plus the PKCE verifier only
+        /// this editor knows, for a device key (same answer as <see cref="LoginAsync"/>). See <see cref="AppDeployHubBrowserSignIn"/>.
+        /// </summary>
+        public static Task<Response> RedeemBrowserCodeAsync(string code, string codeVerifier, string redirectUri) =>
+            SendAsync(HttpMethod.Post, "/api/v1/auth/device-key/token",
+                JsonUtility.ToJson(new RedeemRequest { code = code, codeVerifier = codeVerifier, redirectUri = redirectUri }),
+                authenticated: false);
+
         public static Task<Response> LogoutAsync() => SendAsync(HttpMethod.Post, "/api/v1/auth/logout", null);
 
         public static Task<Response> GetAppsAsync() => SendAsync(HttpMethod.Get, "/api/v1/apps", null);
@@ -238,7 +257,7 @@ namespace Wagenheimer.NativeSocial.Editor
         {
             var urlError = ValidateBaseUrl(AppDeployHubSettings.BaseUrl);
             if (urlError != null) return Fail(0, urlError);
-            if (authenticated && !AppDeployHubSettings.IsSignedIn) return Fail(0, "You are not signed in. Sign in with your AppDeployHub e-mail and password first.");
+            if (authenticated && !AppDeployHubSettings.IsSignedIn) return Fail(0, "You are not signed in to AppDeployHub. Click \"Sign in with browser\" first.");
 
             try
             {
@@ -273,6 +292,7 @@ namespace Wagenheimer.NativeSocial.Editor
             {
                 case 401 when authenticated: return "Your session is no longer valid (signed out from another place, or revoked). Sign in again.";
                 case 401: return string.IsNullOrEmpty(detail) ? "Invalid e-mail or password." : detail;
+                case 400 when !authenticated && !string.IsNullOrEmpty(detail): return detail;
                 case 403: return string.IsNullOrEmpty(detail) ? "403 — not allowed." : detail;
                 case 404: return $"404 — {(string.IsNullOrEmpty(detail) ? "not found" : detail)}. Check the server URL and that the selected app belongs to your account.";
                 case 423: return string.IsNullOrEmpty(detail) ? "Account temporarily locked after too many failed attempts. Try again later." : detail;

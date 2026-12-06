@@ -65,6 +65,12 @@ UPM package. Repo root = package root, installed via git URL, no wrapper Unity p
   The wire format is AppDeployHub `appdeployhub-achievements/v1` plus the optional per-entry `localizations` list; the
   AppDeployHub side lives in its `AchievementExchange` / `AchievementImportService` and must be kept in sync by hand.
   `Editor/AssemblyInfo.cs` exposes internals to `Wagenheimer.NativeSocial.EditorTests`.
+- `Editor/AppDeployHubBrowserSignIn.cs` - "Sign in with browser" (the primary sign-in; also `NativeSocialAutomation.SignInWithBrowser()`):
+  a `TcpListener` on `127.0.0.1:<free port>` (not `HttpListener`: no URL ACL / admin on Windows), opens AppDeployHub's
+  `/connect/device-key` with a PKCE S256 challenge + state, and trades the returned one-time code at
+  `/api/v1/auth/device-key/token` for a device key (AppDeployHub side: `Security/ToolSignIn.cs`, keep in sync by hand).
+  The server URL defaults to `AppDeployHubSettings.DefaultBaseUrl` (https://appdeployhub.com), which is never written to
+  the project file.
 - `Editor/NativeSocialDashboardWindow.cs` + `Editor/UI/*` — UI Toolkit dashboard (`ns-` USS prefix), same
   structure as `UnityRewiredHelper`'s:   **Setup Audit**, **Play Games** (`NativeSocialGpgsSetupView.cs` -
   application id, Android resources XML and the optional Web client id; Apply delegates to Google's

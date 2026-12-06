@@ -18,8 +18,11 @@ open editor instead.
 ## Before you start
 
 - **AppDeployHub session:** the calls use the editor's own session. If `Status()` says *NOT signed
-  in*, ask the user to sign in once (NativeSocial > Tier Map > AppDeployHub) or to set
-  `APPDEPLOYHUB_API_KEY`. Never ask for, read or print the key.
+  in*, call `SignInWithBrowser()`: it opens AppDeployHub (https://appdeployhub.com by default) in the
+  user's browser and returns at once. Tell the user to sign in there if asked and click **Allow**,
+  then poll `IsBusy` until false and read `LastReport` (*Signed in … as …*). No password ever goes
+  through the editor or the agent. CI can set `APPDEPLOYHUB_API_KEY` instead. Never ask for, read or
+  print a password or key.
 - **Store pushes are real:** `Send(true, true)` creates the achievements on Google Play and
   Game Center. Do it only when the user asked for it.
 
@@ -27,6 +30,9 @@ open editor instead.
 
 | Call | What it does | Returns |
 |---|---|---|
+| `SignInWithBrowser(serverUrl = null)` | Opens AppDeployHub in the browser; the user signs in and clicks Allow; the key comes back to the editor by itself (5-minute limit). Pass a URL only for a self-hosted server | background |
+| `CancelSignIn()` | Stops waiting for the browser | text, at once |
+| `SignOut()` | Drops this machine's key on the server and in the editor | text, at once |
 | `Status()` | Session, selected apps, store ids in the tier map, icon folders, Play Games plugin, application id | text, at once |
 | `Audit()` | The Setup Audit as Markdown | text, at once |
 | `ApplyAuditFixes()` | Runs every one-click fix of a Warning/Fail finding (e.g. androidx.fragment pin) | text, at once |
@@ -47,6 +53,7 @@ unity command script eval "$A.LastReport" --project-path "$P"
 
 ## The whole achievements flow
 
+0. `Status()`; if not signed in, `SignInWithBrowser()` → ask the user to click Allow → poll.
 1. `Status()` and `Audit()`; fix what is real (`ApplyAuditFixes()`, `InstallPlayGamesPlugin()`).
 2. `ListApps()` → `SelectApps(android, ios)`.
 3. `Send(true, true)` → poll → read `LastReport`.

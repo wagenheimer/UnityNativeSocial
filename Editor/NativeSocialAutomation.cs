@@ -11,7 +11,7 @@ namespace Wagenheimer.NativeSocial.Editor
     /// <summary>
     /// Everything the NativeSocial windows do with a button, as plain static calls with no dialogs, for AI agents and scripts driving an open editor
     /// (Unity CLI: <c>unity command script eval 'Wagenheimer.NativeSocial.Editor.NativeSocialAutomation.Status()'</c>). It reuses the editor's
-    /// AppDeployHub session (sign in once in Tier Map &gt; AppDeployHub, or set APPDEPLOYHUB_API_KEY) and never prints the key.
+    /// AppDeployHub session (<see cref="SignInWithBrowser"/>, the Tier Map's AppDeployHub card, or APPDEPLOYHUB_API_KEY) and never prints the key.
     /// Network calls run in the background: <see cref="Send"/>, <see cref="Pull"/> and <see cref="SetupPlayGames"/> return at once; read
     /// <see cref="IsBusy"/> and <see cref="LastReport"/> (also logged to the Console) to see how they ended. See AI_AUTOMATION.md.
     /// </summary>
@@ -19,7 +19,7 @@ namespace Wagenheimer.NativeSocial.Editor
     {
         private const string Tag = "[NativeSocial automation] ";
 
-        /// <summary>True while a Send, Pull or Play Games setup is still talking to AppDeployHub.</summary>
+        /// <summary>True while a sign-in, Send, Pull or Play Games setup is still running.</summary>
         public static bool IsBusy { get; private set; }
 
         /// <summary>The report of the last finished operation (or why it could not start).</summary>
@@ -30,7 +30,7 @@ namespace Wagenheimer.NativeSocial.Editor
         {
             var sb = new StringBuilder();
             var map = FindMap();
-            sb.AppendLine($"AppDeployHub: {(AppDeployHubSettings.IsSignedIn ? "signed in" : "NOT signed in (Tier Map > AppDeployHub, or APPDEPLOYHUB_API_KEY)")} at {AppDeployHubSettings.BaseUrl}");
+            sb.AppendLine($"AppDeployHub: {(AppDeployHubSettings.IsSignedIn ? "signed in" : "NOT signed in (SignInWithBrowser(), or APPDEPLOYHUB_API_KEY)")} at {AppDeployHubSettings.BaseUrl}");
             sb.AppendLine($"Selected apps: {(AppDeployHubSettings.AppIds.Length == 0 ? "(none: call SelectApps)" : string.Join(", ", AppDeployHubSettings.AppIds))}");
             if (map == null)
             {
@@ -48,6 +48,49 @@ namespace Wagenheimer.NativeSocial.Editor
             sb.AppendLine($"Play Games application id (decoded from the map): {GpgsAppIdSetup.SuggestAppId() ?? "(none yet)"}");
             sb.AppendLine($"Busy: {IsBusy}");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Signs in to AppDeployHub through the user's browser, with no password: opens the AppDeployHub page (default
+        /// https://appdeployhub.com); the user signs in there if needed and clicks Allow, and the key comes back to the editor
+        /// by itself (stored like a normal sign-in, never printed). Returns at once; poll <see cref="IsBusy"/>, then read
+        /// <see cref="LastReport"/>. The user must act in the browser within 5 minutes. Pass a server URL only for a self-hosted AppDeployHub.
+        /// </summary>
+        public static string SignInWithBrowser(string serverUrl = null)
+        {
+            if (IsBusy) return Finish("Sign in not started: another operation is still running.");
+            if (!string.IsNullOrWhiteSpace(serverUrl)) AppDeployHubSettings.BaseUrl = serverUrl;
+
+            IsBusy = true;
+            LastReport = "Sign in: waiting for the browser (the user signs in at " + AppDeployHubSettings.BaseUrl + " and clicks Allow)…";
+            var started = AppDeployHubBrowserSignIn.Start((ok, message) =>
+            {
+                IsBusy = false;
+                Finish("Sign in:\n" + (ok ? message : "FAILED — " + message));
+            });
+            if (!started)
+            {
+                IsBusy = false;
+                return Finish("Sign in not started: a browser sign-in is already waiting (CancelSignIn() to stop it).");
+            }
+            Debug.Log(Tag + LastReport);
+            return LastReport;
+        }
+
+        /// <summary>Stops waiting for the browser started by <see cref="SignInWithBrowser"/>.</summary>
+        public static string CancelSignIn()
+        {
+            AppDeployHubBrowserSignIn.Cancel();
+            return "Cancel requested.";
+        }
+
+        /// <summary>Signs out of AppDeployHub: the server drops this machine's key (best effort) and the editor forgets it.</summary>
+        public static string SignOut()
+        {
+            if (AppDeployHubSettings.TokenFromEnvironment) return Finish("Signed in with " + AppDeployHubSettings.TokenEnvVar + ": unset the variable to sign out.");
+            if (AppDeployHubSettings.IsSignedIn) AppDeployHubClient.RunThen(AppDeployHubClient.LogoutAsync(), _ => { });
+            AppDeployHubSettings.ClearSession();
+            return Finish("Signed out of AppDeployHub.");
         }
 
         /// <summary>The Setup Audit as Markdown (the same findings as the Setup Audit tab).</summary>
@@ -126,7 +169,7 @@ namespace Wagenheimer.NativeSocial.Editor
             foreach (var app in targets.Apps)
             {
                 var response = await AppDeployHubClient.GetAchievementsAsync(app.id);
-                if (AchievementHubFlows.IsDeadSession(response)) return "The AppDeployHub session expired: sign in again in Tier Map > AppDeployHub.";
+                if (AchievementHubFlows.IsDeadSession(response)) return "The AppDeployHub session expired: call SignInWithBrowser() again.";
                 if (!response.Ok) { lines.Add($"{app.name}: FAILED — {response.Error}"); continue; }
                 files.Add((app, AppDeployHubClient.ParseExchangeFile(response.Body)));
             }
@@ -187,12 +230,12 @@ namespace Wagenheimer.NativeSocial.Editor
 
         private static async Task<(List<AppDeployHubClient.AppSummary> Apps, string Error)> SelectedAppsAsync()
         {
-            if (!AppDeployHubSettings.IsSignedIn) return (null, "Not signed in to AppDeployHub: sign in once in Tier Map > AppDeployHub (or set APPDEPLOYHUB_API_KEY).");
+            if (!AppDeployHubSettings.IsSignedIn) return (null, "Not signed in to AppDeployHub: call SignInWithBrowser() (the user clicks Allow in the browser), or set APPDEPLOYHUB_API_KEY.");
             var ids = AppDeployHubSettings.AppIds;
             if (ids.Length == 0) return (null, "No app selected: call ListApps() and SelectApps(\"<android id>\", \"<ios id>\").");
 
             var response = await AppDeployHubClient.GetAppsAsync();
-            if (AchievementHubFlows.IsDeadSession(response)) return (null, "The AppDeployHub session expired: sign in again in Tier Map > AppDeployHub.");
+            if (AchievementHubFlows.IsDeadSession(response)) return (null, "The AppDeployHub session expired: call SignInWithBrowser() again.");
             if (!response.Ok) return (null, "Could not list the apps: " + response.Error);
 
             var apps = AppDeployHubClient.ParseApps(response.Body).Where(a => ids.Contains(a.id)).ToList();
@@ -201,7 +244,7 @@ namespace Wagenheimer.NativeSocial.Editor
 
         private static string Describe(AchievementHubFlows.Result result) =>
             result.Unauthorized.HasValue
-                ? "The AppDeployHub session expired: sign in again in Tier Map > AppDeployHub."
+                ? "The AppDeployHub session expired: call SignInWithBrowser() again."
                 : string.Join("\n\n", result.Report);
 
         private static void Run(string name, Func<Task<string>> work)
