@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.54.1] - 2026-12-06
+- 3ee122a fix(gpgs): treat Unity's own External Dependency Manager as installed
+- a1d7e93 fix(automation): install the Play Games plugin with no dialog when automation runs it
+
 ### Fixed
 - fix(automation): installing the Google Play Games plugin from `NativeSocialAutomation` (or its audit fixes) shows no dialog, so an agent driving the editor is never stuck on a modal.
 - fix(gpgs): Unity's own External Dependency Manager counts as installed, so the plugin install no longer adds Google's copy next to it.
