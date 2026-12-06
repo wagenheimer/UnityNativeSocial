@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.56.1] - 2026-12-06
+
+### Fixed
+- fix(audit): the Game Center prefix check no longer throws (ArgumentOutOfRange) when every Apple id already has a game prefix.
+
 ## [1.56.0] - 2026-12-06
 
 ### Added

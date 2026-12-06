@@ -1053,7 +1053,7 @@ public class NativeSocialBootstrap : MonoBehaviour
             var generic = appleIds.Where(LooksLikeGenericAppleId).ToList();
             Add(results, CategoryIOS, "Game Center achievement ids carry a game prefix", generic.Count == 0,
                 "Every Apple id has a game-specific prefix, so it cannot collide with another app of the account.",
-                $"{generic.Count} of {appleIds.Count} Apple ids have no game prefix (e.g. '{generic[0]}'). Apple wants an Achievement ID unique across ALL apps of the account: if another game already uses it, App Store Connect refuses it (VENDOR_IDENTIFIER_DUPLICATE) and the achievement is never created.",
+                $"{generic.Count} of {appleIds.Count} Apple ids have no game prefix (e.g. '{generic.FirstOrDefault()}'). Apple wants an Achievement ID unique across ALL apps of the account: if another game already uses it, App Store Connect refuses it (VENDOR_IDENTIFIER_DUPLICATE) and the achievement is never created.",
                 "Before the first Game Center push, set a game prefix in AppDeployHub (Game Center page > 'Prefixo dos Achievement IDs', or the set_game_center_id_prefix MCP tool, e.g. 'mygame.') and pull the ids again. Achievements already live keep their id.",
                 failSeverity: AuditSeverity.Info,
                 whatIsThis: "Unlike Google Play, whose achievement ids are generated per game, Game Center uses the Achievement ID you choose, and it must be unique in the whole developer account.");
