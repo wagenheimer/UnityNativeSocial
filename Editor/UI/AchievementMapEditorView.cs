@@ -512,6 +512,8 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                     card.Add(BuildPickerWithDone(chosen.Count > 0));
             }
 
+            card.Add(BuildStoreIconFolders());
+
             var pushGp = new Toggle("Also queue the Google Play push (creates the achievements on the store)") { value = _pushGooglePlay };
             pushGp.RegisterValueChangedCallback(e => _pushGooglePlay = e.newValue);
             var pushGc = new Toggle("Also queue the Apple Game Center push (creates the achievements on the store)") { value = _pushGameCenter };
@@ -530,7 +532,34 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             pullBtn.clicked += () => PullFromAppDeployHub(pullBtn);
             btnRow.Add(pullBtn);
 
+            var iconsBtn = NativeSocialUIStyle.CreateButton("🖼 Upload icons", null);
+            iconsBtn.tooltip = "Uploads only the icons from the Google Play / Game Center icon folders to the selected apps (the achievements must already be in AppDeployHub).";
+            iconsBtn.clicked += () => UploadIconsOnly(iconsBtn);
+            btnRow.Add(iconsBtn);
+
             card.Add(btnRow);
+        }
+
+        private VisualElement BuildStoreIconFolders()
+        {
+            var box = new VisualElement { style = { marginTop = 6 } };
+            box.Add(StoreIconFolderField("Google Play icon folder", () => _map.GooglePlayIconFolder, v => _map.GooglePlayIconFolder = v,
+                "Project folder with the 512x512 Google Play icons, named by Steam API name, name term or key. Uploaded on every Send."));
+            box.Add(StoreIconFolderField("Game Center icon folder", () => _map.GameCenterIconFolder, v => _map.GameCenterIconFolder = v,
+                "Project folder with the 1024x1024 opaque Game Center icons, named by Steam API name, name term or key. Uploaded on every Send."));
+            return box;
+        }
+
+        private TextField StoreIconFolderField(string label, Func<string> get, Action<string> set, string tooltip)
+        {
+            var field = new TextField(label) { value = get(), tooltip = tooltip };
+            field.RegisterValueChangedCallback(evt =>
+            {
+                Undo.RecordObject(_map, "Change " + label);
+                set(evt.newValue);
+                EditorUtility.SetDirty(_map);
+            });
+            return field;
         }
 
         private bool _pickerOpen;
@@ -625,56 +654,137 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             if (!EditorUtility.DisplayDialog("Send to AppDeployHub", message, "Send", "Cancel")) return;
 
             var json = AchievementExchangeExporter.BuildJson(_map, PlayerSettings.productName, AchievementExchangeExporter.LocaleFor(language), language);
+            var plans = targets.ToDictionary(t => t.id, t => AchievementIconUploader.Plan(_map, t.platform, ProjectRoot));
 
-            _hubBusy = true;
-            sendBtn.SetEnabled(false);
-            NativeSocialUIStyle.ApplyIconText(sendBtn, "Sending…");
-            SendNext(targets, 0, json, sendBtn, new List<string>());
+            RunHubFlow(sendBtn, "☁ Send to AppDeployHub", "Sending…", SendFlowAsync(targets, json, plans, _pushGooglePlay, _pushGameCenter),
+                "Nothing is pushed to a store unless you ticked the push boxes: open the app's Achievements page in AppDeployHub to review and push.");
         }
 
-        /// <summary>Sends to the selected apps one after another and reports every result in a single dialog.</summary>
-        private void SendNext(List<AppDeployHubClient.AppSummary> targets, int index, string json, Button sendBtn, List<string> report)
+        private static string ProjectRoot => System.IO.Path.GetDirectoryName(Application.dataPath);
+
+        private void UploadIconsOnly(Button iconsBtn)
         {
-            if (index >= targets.Count)
+            if (_hubBusy) return;
+
+            var targets = _hubApps.Where(a => AppDeployHubSettings.AppIds.Contains(a.id)).ToList();
+            if (targets.Count == 0 || !AchievementIconUploader.HasFolders(_map))
             {
-                _hubBusy = false;
-                sendBtn.SetEnabled(true);
-                NativeSocialUIStyle.ApplyIconText(sendBtn, "☁ Send to AppDeployHub");
-                EditorUtility.DisplayDialog("AppDeployHub", string.Join("\n\n", report) +
-                    "\n\nNothing is pushed to a store unless you ticked the push boxes: open the app's Achievements page in AppDeployHub to review and push.", "OK");
+                EditorUtility.DisplayDialog("AppDeployHub", "Tick at least one app and set the Google Play and/or Game Center icon folder first.", "OK");
                 return;
             }
 
-            var target = targets[index];
-            AppDeployHubClient.RunThen(
-                AppDeployHubClient.ImportAsync(target.id, json, _pushGooglePlay, _pushGameCenter),
-                response =>
-                {
-                    var title = $"{target.name} — {AppDeployHubAppPicker.PlatformLabel(target)}";
-                    if (response.Ok)
-                    {
-                        var r = AppDeployHubClient.ParseImportResult(response.Body);
-                        report.Add(title + ":\n" +
-                                   (r.googlePlayCreated + r.googlePlayUpdated > 0 ? $"  Google Play: {r.googlePlayCreated} created, {r.googlePlayUpdated} updated\n" : string.Empty) +
-                                   (r.gameCenterCreated + r.gameCenterUpdated > 0 ? $"  Apple Game Center: {r.gameCenterCreated} created, {r.gameCenterUpdated} updated\n" : string.Empty) +
-                                   $"  Languages: {(r.locales == null ? "?" : string.Join(", ", r.locales))}" +
-                                   (r.googlePlayPushQueued || r.gameCenterPushQueued ? "\n  Store push queued." : string.Empty));
-                        SendNext(targets, index + 1, json, sendBtn, report);
-                        return;
-                    }
+            var plans = targets.ToDictionary(t => t.id, t => AchievementIconUploader.Plan(_map, t.platform, ProjectRoot));
+            var total = plans.Values.Sum(p => p.Uploads.Count);
+            if (!EditorUtility.DisplayDialog("Upload icons", $"Upload {total} icon(s) to {targets.Count} app(s)? They replace the current images and go to the store with the next push.", "Upload", "Cancel")) return;
 
-                    report.Add(title + ": FAILED — " + (response.Error ?? "unknown error"));
-                    if (response.Status == 401 && !AppDeployHubSettings.TokenFromEnvironment)
-                    {
-                        // The session is dead: stop and show the sign-in form instead of failing every remaining app.
-                        HandleHubError(response);
-                        _hubBusy = false;
-                        sendBtn.SetEnabled(true);
-                        NativeSocialUIStyle.ApplyIconText(sendBtn, "☁ Send to AppDeployHub");
-                        return;
-                    }
-                    SendNext(targets, index + 1, json, sendBtn, report);
-                });
+            RunHubFlow(iconsBtn, "🖼 Upload icons", "Uploading…", UploadIconsFlowAsync(targets, plans), "Push the achievements to send the new icons to the stores.");
+        }
+
+        /// <summary>Runs one AppDeployHub flow with the button disabled and shows its report in one dialog; a dead session (401) shows the sign-in form.</summary>
+        private void RunHubFlow(Button button, string idleText, string busyText, System.Threading.Tasks.Task<HubFlowResult> flow, string footer)
+        {
+            _hubBusy = true;
+            button.SetEnabled(false);
+            NativeSocialUIStyle.ApplyIconText(button, busyText);
+            AppDeployHubClient.RunThen(flow, result =>
+            {
+                _hubBusy = false;
+                button.SetEnabled(true);
+                NativeSocialUIStyle.ApplyIconText(button, idleText);
+                if (result == null)
+                {
+                    EditorUtility.DisplayDialog("AppDeployHub", "The request failed unexpectedly; see the Console.", "OK");
+                    return;
+                }
+                if (result.Unauthorized.HasValue)
+                {
+                    HandleHubError(result.Unauthorized.Value);
+                    return;
+                }
+                EditorUtility.DisplayDialog("AppDeployHub", string.Join("\n\n", result.Report) + "\n\n" + footer, "OK");
+            });
+        }
+
+        private sealed class HubFlowResult
+        {
+            public readonly List<string> Report = new List<string>();
+            public AppDeployHubClient.Response? Unauthorized;
+        }
+
+        private static bool IsDeadSession(AppDeployHubClient.Response response) => response.Status == 401 && !AppDeployHubSettings.TokenFromEnvironment;
+
+        /// <summary>
+        /// Imports into every selected app, then uploads the icons, then queues the store push. The push goes last on purpose: queued with the
+        /// import it could leave before the icons arrive. The second import changes nothing; it only queues the push.
+        /// </summary>
+        private static async System.Threading.Tasks.Task<HubFlowResult> SendFlowAsync(List<AppDeployHubClient.AppSummary> targets, string json,
+            Dictionary<string, (List<AchievementIconUploader.Upload> Uploads, List<string> Missing)> plans, bool pushGooglePlay, bool pushGameCenter)
+        {
+            var result = new HubFlowResult();
+            var imported = new List<AppDeployHubClient.AppSummary>();
+            var anyIcons = plans.Values.Any(p => p.Uploads.Count > 0);
+            var pushNow = !anyIcons;
+
+            foreach (var target in targets)
+            {
+                var title = $"{target.name} — {AppDeployHubAppPicker.PlatformLabel(target)}";
+                var response = await AppDeployHubClient.ImportAsync(target.id, json, pushNow && pushGooglePlay, pushNow && pushGameCenter);
+                if (!response.Ok)
+                {
+                    if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
+                    result.Report.Add(title + ": FAILED — " + (response.Error ?? "unknown error"));
+                    continue;
+                }
+
+                var r = AppDeployHubClient.ParseImportResult(response.Body);
+                result.Report.Add(title + ":\n" +
+                                  (r.googlePlayCreated + r.googlePlayUpdated > 0 ? $"  Google Play: {r.googlePlayCreated} created, {r.googlePlayUpdated} updated\n" : string.Empty) +
+                                  (r.gameCenterCreated + r.gameCenterUpdated > 0 ? $"  Apple Game Center: {r.gameCenterCreated} created, {r.gameCenterUpdated} updated\n" : string.Empty) +
+                                  $"  Languages: {(r.locales == null ? "?" : string.Join(", ", r.locales))}" +
+                                  (r.googlePlayPushQueued || r.gameCenterPushQueued ? "\n  Store push queued." : string.Empty));
+                imported.Add(target);
+            }
+
+            if (!anyIcons) return result;
+
+            var icons = await UploadIconsFlowAsync(imported, plans);
+            result.Report.AddRange(icons.Report);
+            if (icons.Unauthorized.HasValue) { result.Unauthorized = icons.Unauthorized; return result; }
+
+            if (!pushGooglePlay && !pushGameCenter) return result;
+            foreach (var target in imported)
+            {
+                var response = await AppDeployHubClient.ImportAsync(target.id, json, pushGooglePlay, pushGameCenter);
+                if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
+                result.Report.Add($"{target.name}: " + (response.Ok ? "store push queued (after the icons)." : "push FAILED — " + (response.Error ?? "unknown error")));
+            }
+            return result;
+        }
+
+        private static async System.Threading.Tasks.Task<HubFlowResult> UploadIconsFlowAsync(List<AppDeployHubClient.AppSummary> targets,
+            Dictionary<string, (List<AchievementIconUploader.Upload> Uploads, List<string> Missing)> plans)
+        {
+            var result = new HubFlowResult();
+            foreach (var target in targets)
+            {
+                var plan = plans[target.id];
+                if (plan.Uploads.Count == 0 && plan.Missing.Count == 0) continue;
+
+                int ok = 0;
+                var failed = new List<string>();
+                foreach (var upload in plan.Uploads)
+                {
+                    var response = await AppDeployHubClient.UploadImageAsync(target.id, upload.Key, upload.Store, System.IO.File.ReadAllBytes(upload.Path));
+                    if (response.Ok) { ok++; continue; }
+                    if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
+                    failed.Add($"{upload.Key} ({upload.Store}): {response.Error}");
+                }
+
+                result.Report.Add($"{target.name} icons: {ok} uploaded" +
+                                  (failed.Count > 0 ? $", {failed.Count} failed:\n  " + string.Join("\n  ", failed.Take(10)) : string.Empty) +
+                                  (plan.Missing.Count > 0 ? $"\n  No file for: {string.Join(", ", plan.Missing.Take(10))}" + (plan.Missing.Count > 10 ? "…" : string.Empty) : string.Empty));
+            }
+            return result;
         }
 
         private void PullFromAppDeployHub(Button pullBtn)

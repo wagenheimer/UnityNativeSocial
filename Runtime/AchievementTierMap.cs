@@ -101,6 +101,12 @@ namespace Wagenheimer.NativeSocial
         [Tooltip("Project folder with one <SteamAchievement>.png per achievement, used by the Steam pack export.")]
         public string IconFolder = string.Empty;
 
+        [Tooltip("Project folder with the Google Play icons (512x512 PNG), one per achievement named by its Steam API name, its name term or its key. AppDeployHub uploads them after a Send.")]
+        public string GooglePlayIconFolder = string.Empty;
+
+        [Tooltip("Project folder with the Game Center icons (1024x1024 opaque PNG), one per achievement named by its Steam API name, its name term or its key. AppDeployHub uploads them after a Send.")]
+        public string GameCenterIconFolder = string.Empty;
+
         /// <summary>Whether this map reports to the given store.</summary>
         public bool Targets(AchievementPlatforms platform) => (Platforms & platform) != 0;
 

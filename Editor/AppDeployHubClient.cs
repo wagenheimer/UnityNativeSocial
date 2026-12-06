@@ -221,7 +221,20 @@ namespace Wagenheimer.NativeSocial.Editor
         public static Task<Response> GetAchievementsAsync(string appId) =>
             SendAsync(HttpMethod.Get, $"/api/v1/apps/{appId}/achievements", null);
 
-        private static async Task<Response> SendAsync(HttpMethod method, string path, string jsonBody, bool authenticated = true)
+        /// <summary>Saves one achievement's icon (the raw PNG/JPEG) for <paramref name="store"/> (google_play or game_center); AppDeployHub converts it to the store's size.</summary>
+        public static Task<Response> UploadImageAsync(string appId, string key, string store, byte[] image) =>
+            SendContentAsync(HttpMethod.Put, $"/api/v1/apps/{appId}/achievements/{Uri.EscapeDataString(key)}/image?store={store}",
+                () =>
+                {
+                    var content = new ByteArrayContent(image);
+                    content.Headers.ContentType = new MediaTypeHeaderValue(image.Length > 3 && image[0] == 0xFF && image[1] == 0xD8 ? "image/jpeg" : "image/png");
+                    return content;
+                });
+
+        private static Task<Response> SendAsync(HttpMethod method, string path, string jsonBody, bool authenticated = true) =>
+            SendContentAsync(method, path, jsonBody == null ? null : () => new StringContent(jsonBody, Encoding.UTF8, "application/json"), authenticated);
+
+        private static async Task<Response> SendContentAsync(HttpMethod method, string path, Func<HttpContent> content, bool authenticated = true)
         {
             var urlError = ValidateBaseUrl(AppDeployHubSettings.BaseUrl);
             if (urlError != null) return Fail(0, urlError);
@@ -232,7 +245,7 @@ namespace Wagenheimer.NativeSocial.Editor
                 using var request = new HttpRequestMessage(method, AppDeployHubSettings.BaseUrl.TrimEnd('/') + path);
                 if (authenticated)
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AppDeployHubSettings.Token);
-                if (jsonBody != null) request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+                if (content != null) request.Content = content();
 
                 using var response = await Http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
