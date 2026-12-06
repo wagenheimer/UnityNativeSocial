@@ -58,11 +58,16 @@ namespace Wagenheimer.NativeSocial.Editor
         {
             var fixes = NativeSocialAudit.RunAudit().Where(r => r.Fix != null && (r.Severity == AuditSeverity.Warning || r.Severity == AuditSeverity.Fail)).ToList();
             var done = new List<string>();
-            foreach (var fix in fixes)
+            GpgsInstaller.Unattended = true;
+            try
             {
-                try { fix.Fix(); done.Add($"✔ {fix.Title}: {fix.FixLabel}"); }
-                catch (Exception ex) { done.Add($"✖ {fix.Title}: {ex.Message}"); }
+                foreach (var fix in fixes)
+                {
+                    try { fix.Fix(); done.Add($"✔ {fix.Title}: {fix.FixLabel}"); }
+                    catch (Exception ex) { done.Add($"✖ {fix.Title}: {ex.Message}"); }
+                }
             }
+            finally { GpgsInstaller.Unattended = false; }
             return Finish(done.Count == 0 ? "No automatic fix to apply." : string.Join("\n", done));
         }
 
@@ -168,7 +173,7 @@ namespace Wagenheimer.NativeSocial.Editor
         public static string InstallPlayGamesPlugin()
         {
             if (GpgsInstaller.IsInstalled()) return Finish($"Google Play Games plugin already installed ({GpgsInstaller.GetInstalledVersion()}).");
-            GpgsInstaller.Install((ok, message) => Finish("Install Play Games plugin: " + (ok ? "✔ " : "✖ ") + message));
+            GpgsInstaller.Install((ok, message) => Finish("Install Play Games plugin: " + (ok ? "✔ " : "✖ ") + message), interactive: false);
             return "Installing the Google Play Games plugin; the editor reloads when it is done. Call Status() afterwards.";
         }
 

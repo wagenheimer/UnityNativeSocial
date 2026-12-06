@@ -53,6 +53,7 @@ namespace Wagenheimer.NativeSocial.Editor
         private static AddRequest _request;
         private static Step _current;
         private static Action<bool, string> _onComplete;
+        private static bool _interactive = true;
 
         /// <summary>True while an install/resolve kicked off by this installer is still running.</summary>
         public static bool IsInstalling { get; private set; }
@@ -123,18 +124,28 @@ namespace Wagenheimer.NativeSocial.Editor
         /// Installs the official GPGS plugin from its git UPM repository. If a loose .unitypackage copy is
         /// found it is moved to the Trash first (with a confirmation) so the two don't define duplicate types.
         /// </summary>
-        public static void Install(Action<bool, string> onComplete)
+        public static void Install(Action<bool, string> onComplete) => Install(onComplete, interactive: !Unattended);
+
+        /// <summary>Set by <see cref="NativeSocialAutomation"/> while it runs audit fixes, so a fix that installs the plugin shows no dialog.</summary>
+        internal static bool Unattended;
+
+        /// <summary>
+        /// <paramref name="interactive"/> false installs with no dialog at all (automation / AI agents driving the editor): a loose copy is still moved
+        /// to the Trash, and the outcome goes to <paramref name="onComplete"/> and the Console.
+        /// </summary>
+        public static void Install(Action<bool, string> onComplete, bool interactive)
         {
+            _interactive = interactive;
             if (IsInstalling)
             {
-                EditorUtility.DisplayDialog("Installation already running",
+                Notify("Installation already running",
                     PackageDisplayName + " is already being installed. Wait for Unity to finish resolving.", "OK");
                 return;
             }
 
             if (IsInstalled())
             {
-                EditorUtility.DisplayDialog("Already installed",
+                Notify("Already installed",
                     PackageDisplayName + " is already installed as a UPM package.", "OK");
                 onComplete?.Invoke(true, "Already installed as UPM package.");
                 return;
@@ -154,7 +165,7 @@ namespace Wagenheimer.NativeSocial.Editor
 
             message += "\n\nProceed?";
 
-            if (!EditorUtility.DisplayDialog($"Install {PackageDisplayName}", message, "INSTALL", "CANCEL"))
+            if (_interactive && !EditorUtility.DisplayDialog($"Install {PackageDisplayName}", message, "INSTALL", "CANCEL"))
                 return;
 
             foreach (var root in looseRoots)
@@ -174,6 +185,14 @@ namespace Wagenheimer.NativeSocial.Editor
             _queue.Enqueue(new Step { Id = PackageId, Spec = GitUrl });
 
             ProcessNext();
+        }
+
+        /// <summary>A dialog when a person clicked, a Console line when automation runs the install.</summary>
+        private static bool Notify(string title, string message, string ok)
+        {
+            if (_interactive) return EditorUtility.DisplayDialog(title, message, ok);
+            Debug.Log($"[NativeSocial] {title}: {message}");
+            return true;
         }
 
         private static bool IsRegistered(string packageId)
@@ -198,7 +217,7 @@ namespace Wagenheimer.NativeSocial.Editor
                 _onComplete = null;
                 AssetDatabase.Refresh();
                 OnInstallCompleted?.Invoke();
-                EditorUtility.DisplayDialog("Finished",
+                Notify("Finished",
                     $"{PackageDisplayName} has been added to the project. Unity is resolving packages and will " +
                     "recompile shortly — re-run Tools > Wagenheimer > Native Social > Verify Setup when it finishes.",
                     "OK");
@@ -238,7 +257,7 @@ namespace Wagenheimer.NativeSocial.Editor
 
             Debug.LogError($"[NativeSocial] Failed to install '{step.Id}': {error}");
             OnInstallCompleted?.Invoke();
-            EditorUtility.DisplayDialog("Installation failed",
+            Notify("Installation failed",
                 $"Could not install {step.Id}.\n\n{error}\n\n" +
                 "You can add it manually in the Package Manager (Add package from git URL):\n" + step.Spec, "OK");
             cb?.Invoke(false, error);

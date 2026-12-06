@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- fix(automation): installing the Google Play Games plugin from `NativeSocialAutomation` (or its audit fixes) shows no dialog, so an agent driving the editor is never stuck on a modal.
+- fix(gpgs): Unity's own External Dependency Manager counts as installed, so the plugin install no longer adds Google's copy next to it.
+
 ## [1.54.0] - 2026-12-06
 - 38b452a feat(automation): no-dialog API for AI agents, Play Games id from AppDeployHub, smarter audit
 
