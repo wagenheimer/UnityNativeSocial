@@ -540,11 +540,15 @@ public class NativeSocialBootstrap : MonoBehaviour
                 var map = maps[0];
                 int total = map.Entries.Count;
                 var mapPath = AssetDatabase.GetAssetPath(map);
-                int missingSteam = map.Entries.Count(e => string.IsNullOrEmpty(e.SteamStat));
+                int missingSteam = map.Entries.Count(e => SteamNameMissing(map, e));
                 Add(results, CategorySteam, "Steam Stat/Achievement Names", missingSteam == 0,
-                    $"All {total} achievement tiers have a SteamStat name assigned.",
-                    $"{missingSteam} of {total} achievement tiers are missing a SteamStat name.",
-                    "Configure SteamStat in your AchievementTierMap (e.g. Trophy{N}_{tier}_Status).",
+                    map.SteamDefaultUnlockMode == SteamUnlockMode.StatThreshold
+                        ? $"All {total} achievement tiers have a SteamStat name (stat-threshold model)."
+                        : $"All {total} achievement tiers have a Steam achievement name, and every progress achievement has its SteamStat.",
+                    map.SteamDefaultUnlockMode == SteamUnlockMode.StatThreshold
+                        ? $"{missingSteam} of {total} achievement tiers are missing a SteamStat name (the stat-threshold model unlocks every achievement from its stat)."
+                        : $"{missingSteam} of {total} achievement tiers are missing a Steam name: a Steam achievement name, or a SteamStat on a progress achievement.",
+                    "Configure the Steam achievement name (and the SteamStat for progress achievements) in your AchievementTierMap.",
                     "Select Map Asset", () => Selection.activeObject = map,
                     steamFound ? AuditSeverity.Warning : AuditSeverity.Info,
                     whatIsThis: "Steam achievements use the stat/achievement API names configured in Steamworks Partner site.",
@@ -556,6 +560,17 @@ public class NativeSocialBootstrap : MonoBehaviour
                 modelResult.AssetPath = mapPath;
                 results.Add(modelResult);
             }
+        }
+
+        /// <summary>
+        /// Whether a tier lacks the Steam name its unlock model needs. Stat threshold: every tier needs a stat. Explicit achievement: a
+        /// one-shot achievement only needs a name (achievement or stat), and only a progress achievement needs a stat to show progress.
+        /// </summary>
+        internal static bool SteamNameMissing(AchievementTierMap map, AchievementTierEntry e)
+        {
+            if (map.SteamDefaultUnlockMode == SteamUnlockMode.StatThreshold) return string.IsNullOrEmpty(e.SteamStat);
+            if (string.IsNullOrEmpty(e.SteamAchievement) && string.IsNullOrEmpty(e.SteamStat)) return true;
+            return e.IsIncremental && e.StepsToUnlock > 1 && string.IsNullOrEmpty(e.SteamStat);
         }
 
         /// <summary>Plain-language summary of the map's Steam unlock model, shown in the Setup Audit.</summary>
@@ -597,7 +612,7 @@ public class NativeSocialBootstrap : MonoBehaviour
                 "Google Play Games plugin not detected: Android achievements/leaderboards will silently no-op.",
                 $"Installs Google's official plugin v{GpgsInstaller.PackageVersion} from its git repository as a UPM package.",
                 "Install via Package Manager", () => GpgsInstaller.Install(),
-                AuditSeverity.Info,
+                MapTargets(AchievementPlatforms.Android) ? AuditSeverity.Warning : AuditSeverity.Info,
                 whatIsThis: "Google's SDK for reporting achievements and leaderboards on Android. NativeSocial talks to it automatically once installed.");
 
             bool gpgsDefine = gpgsPackageInstalled || HasDefine("WAGENHEIMER_NATIVESOCIAL_GPGS");
@@ -633,7 +648,7 @@ public class NativeSocialBootstrap : MonoBehaviour
                 Add(results, CategoryAndroid, "Google Play Achievement IDs", missingGoogle == 0,
                     $"All {total} achievement tiers have a Google Play ID assigned.",
                     $"{missingGoogle} of {total} achievement tiers are missing a Google Play ID.",
-                    "Create achievements in Google Play Console (Play Console > Grow > Play Games Services > Achievements), then paste the alphanumeric IDs into the map asset.",
+                    StoreIdHint(map, "Create achievements in Google Play Console (Play Console > Grow > Play Games Services > Achievements), then paste the alphanumeric IDs into the map asset."),
                     "Select Map Asset", () => Selection.activeObject = map,
                     gpgsFound ? AuditSeverity.Warning : AuditSeverity.Info,
                     whatIsThis: "Each achievement must have its Google Play Console ID configured in your AchievementTierMap so it can unlock on Android.",
@@ -1058,7 +1073,7 @@ public class NativeSocialBootstrap : MonoBehaviour
                 Add(results, CategoryIOS, "Apple Game Center Achievement IDs", missingApple == 0,
                     $"All {total} achievement tiers have an Apple Game Center ID assigned.",
                     $"{missingApple} of {total} achievement tiers are missing an Apple Game Center ID.",
-                    "Create achievements in App Store Connect (Features > Game Center > Achievements) and paste their IDs into the map asset.",
+                    StoreIdHint(map, "Create achievements in App Store Connect (Features > Game Center > Achievements) and paste their IDs into the map asset."),
                     "Select Map Asset", () => Selection.activeObject = map,
                     AuditSeverity.Info,
                     whatIsThis: "Each achievement must have its App Store Connect ID configured in your AchievementTierMap to unlock on iOS.",
@@ -1120,6 +1135,19 @@ public class NativeSocialBootstrap : MonoBehaviour
                 .OrderByDescending(m => AssetDatabase.GetAssetPath(m).StartsWith("Assets/Resources", StringComparison.OrdinalIgnoreCase))
                 .ThenByDescending(m => AssetDatabase.GetAssetPath(m).StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+        /// <summary>Whether the project's achievement map ships on <paramref name="platform"/>; true when there is no map yet.</summary>
+        private static bool MapTargets(AchievementPlatforms platform)
+        {
+            var maps = FindAllAchievementTierMaps();
+            return maps.Count == 0 || maps[0].Targets(platform);
+        }
+
+        /// <summary>How to fill the store IDs: with AppDeployHub it is Send (with the push) and Pull, not copy and paste.</summary>
+        private static string StoreIdHint(AchievementTierMap map, string manual) =>
+            map.ShowsAppDeployHub
+                ? "In the achievement map: Send to AppDeployHub with the store push ticked, wait for the push to finish, then Pull from AppDeployHub to write the IDs here."
+                : manual;
 
         internal static bool IsPackageRegistered(string packageId)
         {

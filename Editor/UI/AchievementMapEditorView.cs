@@ -656,7 +656,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             var json = AchievementExchangeExporter.BuildJson(_map, PlayerSettings.productName, AchievementExchangeExporter.LocaleFor(language), language);
             var plans = targets.ToDictionary(t => t.id, t => AchievementIconUploader.Plan(_map, t.platform, ProjectRoot));
 
-            RunHubFlow(sendBtn, "☁ Send to AppDeployHub", "Sending…", SendFlowAsync(targets, json, plans, _pushGooglePlay, _pushGameCenter),
+            RunHubFlow(sendBtn, "☁ Send to AppDeployHub", "Sending…", AchievementHubFlows.SendAsync(targets, json, plans, _pushGooglePlay, _pushGameCenter),
                 "Nothing is pushed to a store unless you ticked the push boxes: open the app's Achievements page in AppDeployHub to review and push.");
         }
 
@@ -677,11 +677,11 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             var total = plans.Values.Sum(p => p.Uploads.Count);
             if (!EditorUtility.DisplayDialog("Upload icons", $"Upload {total} icon(s) to {targets.Count} app(s)? They replace the current images and go to the store with the next push.", "Upload", "Cancel")) return;
 
-            RunHubFlow(iconsBtn, "🖼 Upload icons", "Uploading…", UploadIconsFlowAsync(targets, plans), "Push the achievements to send the new icons to the stores.");
+            RunHubFlow(iconsBtn, "🖼 Upload icons", "Uploading…", AchievementHubFlows.UploadIconsAsync(targets, plans), "Push the achievements to send the new icons to the stores.");
         }
 
         /// <summary>Runs one AppDeployHub flow with the button disabled and shows its report in one dialog; a dead session (401) shows the sign-in form.</summary>
-        private void RunHubFlow(Button button, string idleText, string busyText, System.Threading.Tasks.Task<HubFlowResult> flow, string footer)
+        private void RunHubFlow(Button button, string idleText, string busyText, System.Threading.Tasks.Task<AchievementHubFlows.Result> flow, string footer)
         {
             _hubBusy = true;
             button.SetEnabled(false);
@@ -703,88 +703,6 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                 }
                 EditorUtility.DisplayDialog("AppDeployHub", string.Join("\n\n", result.Report) + "\n\n" + footer, "OK");
             });
-        }
-
-        private sealed class HubFlowResult
-        {
-            public readonly List<string> Report = new List<string>();
-            public AppDeployHubClient.Response? Unauthorized;
-        }
-
-        private static bool IsDeadSession(AppDeployHubClient.Response response) => response.Status == 401 && !AppDeployHubSettings.TokenFromEnvironment;
-
-        /// <summary>
-        /// Imports into every selected app, then uploads the icons, then queues the store push. The push goes last on purpose: queued with the
-        /// import it could leave before the icons arrive. The second import changes nothing; it only queues the push.
-        /// </summary>
-        private static async System.Threading.Tasks.Task<HubFlowResult> SendFlowAsync(List<AppDeployHubClient.AppSummary> targets, string json,
-            Dictionary<string, (List<AchievementIconUploader.Upload> Uploads, List<string> Missing)> plans, bool pushGooglePlay, bool pushGameCenter)
-        {
-            var result = new HubFlowResult();
-            var imported = new List<AppDeployHubClient.AppSummary>();
-            var anyIcons = plans.Values.Any(p => p.Uploads.Count > 0);
-            var pushNow = !anyIcons;
-
-            foreach (var target in targets)
-            {
-                var title = $"{target.name} — {AppDeployHubAppPicker.PlatformLabel(target)}";
-                var response = await AppDeployHubClient.ImportAsync(target.id, json, pushNow && pushGooglePlay, pushNow && pushGameCenter);
-                if (!response.Ok)
-                {
-                    if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
-                    result.Report.Add(title + ": FAILED — " + (response.Error ?? "unknown error"));
-                    continue;
-                }
-
-                var r = AppDeployHubClient.ParseImportResult(response.Body);
-                result.Report.Add(title + ":\n" +
-                                  (r.googlePlayCreated + r.googlePlayUpdated > 0 ? $"  Google Play: {r.googlePlayCreated} created, {r.googlePlayUpdated} updated\n" : string.Empty) +
-                                  (r.gameCenterCreated + r.gameCenterUpdated > 0 ? $"  Apple Game Center: {r.gameCenterCreated} created, {r.gameCenterUpdated} updated\n" : string.Empty) +
-                                  $"  Languages: {(r.locales == null ? "?" : string.Join(", ", r.locales))}" +
-                                  (r.googlePlayPushQueued || r.gameCenterPushQueued ? "\n  Store push queued." : string.Empty));
-                imported.Add(target);
-            }
-
-            if (!anyIcons) return result;
-
-            var icons = await UploadIconsFlowAsync(imported, plans);
-            result.Report.AddRange(icons.Report);
-            if (icons.Unauthorized.HasValue) { result.Unauthorized = icons.Unauthorized; return result; }
-
-            if (!pushGooglePlay && !pushGameCenter) return result;
-            foreach (var target in imported)
-            {
-                var response = await AppDeployHubClient.ImportAsync(target.id, json, pushGooglePlay, pushGameCenter);
-                if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
-                result.Report.Add($"{target.name}: " + (response.Ok ? "store push queued (after the icons)." : "push FAILED — " + (response.Error ?? "unknown error")));
-            }
-            return result;
-        }
-
-        private static async System.Threading.Tasks.Task<HubFlowResult> UploadIconsFlowAsync(List<AppDeployHubClient.AppSummary> targets,
-            Dictionary<string, (List<AchievementIconUploader.Upload> Uploads, List<string> Missing)> plans)
-        {
-            var result = new HubFlowResult();
-            foreach (var target in targets)
-            {
-                var plan = plans[target.id];
-                if (plan.Uploads.Count == 0 && plan.Missing.Count == 0) continue;
-
-                int ok = 0;
-                var failed = new List<string>();
-                foreach (var upload in plan.Uploads)
-                {
-                    var response = await AppDeployHubClient.UploadImageAsync(target.id, upload.Key, upload.Store, System.IO.File.ReadAllBytes(upload.Path));
-                    if (response.Ok) { ok++; continue; }
-                    if (IsDeadSession(response)) { result.Unauthorized = response; return result; }
-                    failed.Add($"{upload.Key} ({upload.Store}): {response.Error}");
-                }
-
-                result.Report.Add($"{target.name} icons: {ok} uploaded" +
-                                  (failed.Count > 0 ? $", {failed.Count} failed:\n  " + string.Join("\n  ", failed.Take(10)) : string.Empty) +
-                                  (plan.Missing.Count > 0 ? $"\n  No file for: {string.Join(", ", plan.Missing.Take(10))}" + (plan.Missing.Count > 10 ? "…" : string.Empty) : string.Empty));
-            }
-            return result;
         }
 
         private void PullFromAppDeployHub(Button pullBtn)
@@ -921,59 +839,8 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                             }
 
                             Undo.RecordObject(_map, "Pull Achievements from AppDeployHub");
-                            for (int i = 0; i < _map.Entries.Count; i++)
-                            {
-                                var entry = _map.Entries[i];
-                                var key = AchievementTierMap.LocId(entry.TrophyNumber, entry.Tier);
-                                var match = file.entries.FirstOrDefault(e =>
-                                    string.Equals(e.key, key, StringComparison.OrdinalIgnoreCase));
-
-                                if (match != null)
-                                {
-                                    bool changed = false;
-
-                                    // Each store reads only the records that really are a source for it (StoreRoles), and a dedicated
-                                    // record (Android / iOS / Universal) always beats a shared one (Cross-platform), whatever the order of the selection.
-                                    if (state.OwnsGoogle(key, target.name, match.googlePlayId, StoreRoles.GoogleRank(target.platform)) &&
-                                        entry.GooglePlayId != match.googlePlayId)
-                                    {
-                                        Debug.Log($"<color=#4CAF50><b>[NativeSocial]</b></color> Atualizado GooglePlayId de [{key}] '{entry.DisplayName}' ({target.name}): {entry.GooglePlayId ?? "(vazio)"} ➔ <b>{match.googlePlayId}</b>");
-                                        entry.GooglePlayId = match.googlePlayId;
-                                        changed = true;
-                                    }
-
-                                    // The hub may answer with App Store Connect's internal UUID instead of the Achievement ID the game reports
-                                    // with; such a value is never written (the in-game id is the key).
-                                    var appleId = match.appleId;
-                                    if (StoreRoles.LooksLikeStoreResourceId(appleId))
-                                    {
-                                        state.NoteIgnoredResourceId();
-                                        appleId = null;
-                                    }
-
-                                    if (state.OwnsApple(key, target.name, appleId, StoreRoles.AppleRank(target.platform)) && entry.AppleId != appleId)
-                                    {
-                                        Debug.Log($"<color=#4CAF50><b>[NativeSocial]</b></color> Atualizado AppleId de [{key}] '{entry.DisplayName}' ({target.name}): {entry.AppleId ?? "(vazio)"} ➔ <b>{appleId}</b>");
-                                        entry.AppleId = appleId;
-                                        changed = true;
-                                    }
-
-                                    if (match.isIncremental && (!entry.IsIncremental || entry.StepsToUnlock != match.stepsToUnlock))
-                                    {
-                                        entry.IsIncremental = true;
-                                        entry.StepsToUnlock = match.stepsToUnlock;
-                                        changed = true;
-                                    }
-                                    if (changed)
-                                    {
-                                        _map.Entries[i] = entry;
-                                    }
-                                }
-                                else
-                                {
-                                    Debug.LogWarning($"<color=#FFA726><b>[NativeSocial]</b></color> A conquista local [{key}] '{entry.DisplayName}' não foi encontrada no AppDeployHub (app '{target.name}').");
-                                }
-                            }
+                            foreach (var line in AchievementHubFlows.Merge(_map, target, file, state))
+                                Debug.Log("<color=#4CAF50><b>[NativeSocial]</b></color> " + line);
                         }
                         else
                         {

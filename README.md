@@ -2,6 +2,9 @@
 
 Platform-native social API wrapper for Unity. Replaces Unity's deprecated `Social` class with direct platform calls.
 
+
+> **AI agents:** every button has a no-dialog static call in `NativeSocialAutomation`, runnable in the open editor with `unity command script eval`. Read [AI_AUTOMATION.md](AI_AUTOMATION.md).
+
 ## Supported Platforms
 
 | Platform | Service | Features |

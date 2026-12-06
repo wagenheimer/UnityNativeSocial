@@ -141,7 +141,7 @@ namespace Wagenheimer.NativeSocial.Editor
     {
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
 
-        [Serializable] internal class AppSummary { public string id; public string name; public string packageName; public bool hasGooglePlayGamesApplicationId; public string studioId; public string studioName; public string platform; public string bundleId; public string groupKey; }
+        [Serializable] internal class AppSummary { public string id; public string name; public string packageName; public bool hasGooglePlayGamesApplicationId; public string studioId; public string studioName; public string platform; public string bundleId; public string groupKey; public string googlePlayGamesApplicationId; }
         [Serializable] private class AppList { public AppSummary[] items; }
         [Serializable] private class ErrorBody { public string error; }
         [Serializable] private class LoginRequest { public string email; public string password; public string deviceName; }

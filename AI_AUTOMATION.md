@@ -1,0 +1,66 @@
+# Driving NativeSocial from an AI agent (no clicks)
+
+Everything the NativeSocial windows do with a button is also a plain static call in
+`Wagenheimer.NativeSocial.Editor.NativeSocialAutomation`, with no dialogs. An agent runs it inside the
+**open** Unity editor with the Unity CLI (the project needs the `com.unity.pipeline` package:
+`unity pipeline install`):
+
+```bash
+P="E:/Path/To/Project"            # always pin the editor
+A="Wagenheimer.NativeSocial.Editor.NativeSocialAutomation"
+unity status --project-path "$P"                      # the editor must be "ready"
+unity command script eval "$A.Status()" --project-path "$P"
+```
+
+Don't run batchmode (`-executeMethod`) while the editor is open: the project is locked. Drive the
+open editor instead.
+
+## Before you start
+
+- **AppDeployHub session:** the calls use the editor's own session. If `Status()` says *NOT signed
+  in*, ask the user to sign in once (NativeSocial > Tier Map > AppDeployHub) or to set
+  `APPDEPLOYHUB_API_KEY`. Never ask for, read or print the key.
+- **Store pushes are real:** `Send(true, true)` creates the achievements on Google Play and
+  Game Center. Do it only when the user asked for it.
+
+## Calls
+
+| Call | What it does | Returns |
+|---|---|---|
+| `Status()` | Session, selected apps, store ids in the tier map, icon folders, Play Games plugin, application id | text, at once |
+| `Audit()` | The Setup Audit as Markdown | text, at once |
+| `ApplyAuditFixes()` | Runs every one-click fix of a Warning/Fail finding (e.g. androidx.fragment pin) | text, at once |
+| `ListApps()` | The AppDeployHub apps: id, platform, name, Play Games application id | background |
+| `SelectApps("<android id>", "<ios id>")` | The apps Send / Pull use (one record per store) | text, at once |
+| `Send(pushGooglePlay, pushGameCenter)` | Texts + translations, then the icons of the icon folders, then (optionally) the store push | background |
+| `Pull()` | Store ids from AppDeployHub into the tier map (after the push finished) | background |
+| `InstallPlayGamesPlugin()` | Adds `com.google.play.games`; the editor reloads | text, at once |
+| `SetupPlayGames(webClientId = null)` | Fills the Play Games tab: application id from the Android app in AppDeployHub (or decoded from the pulled ids), applied with Google's own setup | background |
+
+**Background calls** return at once. Poll until `IsBusy` is false, then read the report (it is also
+in the Console):
+
+```bash
+unity command script eval "$A.IsBusy" --project-path "$P"
+unity command script eval "$A.LastReport" --project-path "$P"
+```
+
+## The whole achievements flow
+
+1. `Status()` and `Audit()`; fix what is real (`ApplyAuditFixes()`, `InstallPlayGamesPlugin()`).
+2. `ListApps()` → `SelectApps(android, ios)`.
+3. `Send(true, true)` → poll → read `LastReport`.
+4. Wait for the store pushes (AppDeployHub MCP: `get_app_status` / `get_store_operation`, or the
+   app's Achievements page), then `Pull()` → poll. `Status()` should now show every Google Play
+   and Game Center id.
+5. `SetupPlayGames()` → poll. Missing application id = set it on the Android app in AppDeployHub
+   (Play Console > Play Games Services > Configuration), then run it again.
+6. `Audit()` again. Commit the tier map and the Android files it changed.
+
+## What the audit findings mean
+
+- *Google Play / Apple IDs missing*: expected until Send + push + Pull.
+- *Google Play Games Plugin not detected*: real when the game ships on Android. Fix it with `InstallPlayGamesPlugin()`.
+- *androidx.fragment version*: real (Play Console flags 1.1.0). Fix it with `ApplyAuditFixes()`.
+- *Steam Scripting Define*: the build pipeline adds it when it builds for Steam (Info).
+- *Game Stats*, *In-Game Achievements button*: optional best practice. Ask the user.

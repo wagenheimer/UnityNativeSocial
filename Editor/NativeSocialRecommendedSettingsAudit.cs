@@ -150,7 +150,7 @@ namespace Wagenheimer.NativeSocial.Editor
                     ? "No androidx.fragment override in mainTemplate.gradle. Play Console flags the transitive 1.1.0 pulled by play-services-basement 18.9.0."
                     : $"androidx.fragment is pinned to {version}; Google Play requires 1.2.1 or newer.",
                 "Add implementation 'androidx.fragment:fragment:1.8.9' to mainTemplate.gradle, and keep the Assets/Editor resolver XML so Force Resolve does not drop it.",
-                "Open mainTemplate", () => OpenAssetOrFile(AndroidMainTemplate),
+                $"Pin fragment {AndroidFragmentPin.Version}", () => AndroidFragmentPin.ApplyToProject(AndroidMainTemplate),
                 AuditSeverity.Warning,
                 whatIsThis: "The fragment version is transitive; without an explicit override the app ships 1.1.0 and Play Console reports it as outdated.");
         }

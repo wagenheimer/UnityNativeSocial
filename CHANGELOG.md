@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- feat(automation): `NativeSocialAutomation`, public static calls for everything the windows do with a button (Status, Audit, ApplyAuditFixes, ListApps, SelectApps, Send, Pull, InstallPlayGamesPlugin, SetupPlayGames), with no dialogs, so an AI agent can drive an open editor through `unity command script eval`. See AI_AUTOMATION.md.
+- feat(playgames): the Play Games application id comes from the Android app in AppDeployHub, so the Play Games tab can be filled without typing it.
+- feat(audit): the androidx.fragment finding has a one-click fix that pins 1.8.9 in mainTemplate.gradle and in an External Dependency Manager XML.
+
+### Fixed
+- fix(audit): Steam names no longer flag a non-progress achievement that has only its Steam achievement name (explicit unlock mode needs a SteamStat only for progress achievements).
+- fix(audit): a missing Google Play Games plugin is a Warning when the tier map targets Android (it was easy to miss among Info lines).
+
 ## [1.53.0] - 2026-12-06
 - 587b45e feat(appdeployhub): upload each achievement's own icon on Send
 
