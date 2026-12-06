@@ -1049,6 +1049,25 @@ public class NativeSocialBootstrap : MonoBehaviour
                 string.Join("; ", problems) + ".",
                 "Fix the ids in the AchievementTierMap to match App Store Connect exactly (case sensitive).",
                 whatIsThis: "Game Center matches achievements by the identifier you typed in App Store Connect. Any difference means the achievement never unlocks.");
+
+            var generic = appleIds.Where(LooksLikeGenericAppleId).ToList();
+            Add(results, CategoryIOS, "Game Center achievement ids carry a game prefix", generic.Count == 0,
+                "Every Apple id has a game-specific prefix, so it cannot collide with another app of the account.",
+                $"{generic.Count} of {appleIds.Count} Apple ids have no game prefix (e.g. '{generic[0]}'). Apple wants an Achievement ID unique across ALL apps of the account: if another game already uses it, App Store Connect refuses it (VENDOR_IDENTIFIER_DUPLICATE) and the achievement is never created.",
+                "Before the first Game Center push, set a game prefix in AppDeployHub (Game Center page > 'Prefixo dos Achievement IDs', or the set_game_center_id_prefix MCP tool, e.g. 'mygame.') and pull the ids again. Achievements already live keep their id.",
+                failSeverity: AuditSeverity.Info,
+                whatIsThis: "Unlike Google Play, whose achievement ids are generated per game, Game Center uses the Achievement ID you choose, and it must be unique in the whole developer account.");
+        }
+
+        /// <summary>
+        /// An Apple id with no game-specific part ("Trophy1_1"): no period once the group prefix "grp." is removed. A prefixed id
+        /// ("santas.Trophy1_1") or a reverse-DNS one ("com.studio.game.first_win") is taken as specific to the game.
+        /// </summary>
+        internal static bool LooksLikeGenericAppleId(string appleId)
+        {
+            var id = appleId.Trim();
+            if (id.StartsWith("grp.", StringComparison.OrdinalIgnoreCase)) id = id.Substring(4);
+            return id.Length > 0 && id.IndexOf('.') < 0 && !Guid.TryParse(id, out _);
         }
 
         #endregion

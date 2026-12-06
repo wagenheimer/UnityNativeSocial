@@ -71,5 +71,16 @@ namespace Wagenheimer.NativeSocial.Tests
         {
             Assert.AreEqual("android { }", AndroidFragmentPin.Apply("android { }"));
         }
+
+        [TestCase("Trophy1_1", true)]
+        [TestCase("grp.Trophy1_1", true)]
+        [TestCase("santas.Trophy1_1", false)]
+        [TestCase("grp.santas.Trophy1_1", false)]
+        [TestCase("com.studio.game.first_win", false)]
+        [TestCase("3fa85f64-5717-4562-b3fc-2c963f66afa6", false)]
+        public void AppleId_WithoutAGamePrefix_IsFlaggedAsGeneric(string appleId, bool generic)
+        {
+            Assert.AreEqual(generic, NativeSocialAudit.LooksLikeGenericAppleId(appleId));
+        }
     }
 }

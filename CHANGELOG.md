@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.56.0] - 2026-12-06
+
+### Added
+- feat(audit): "Game Center achievement ids carry a game prefix" (Info). Apple wants an Achievement ID unique across every app of the account, so a generic id such as `Trophy1_1` is refused (VENDOR_IDENTIFIER_DUPLICATE) once another game uses it. The check names the ids with no game prefix and points to AppDeployHub's Game Center ID prefix.
+
 ## [1.55.0] - 2026-12-06
 - 16173dc feat(appdeployhub): sign in with browser, default server appdeployhub.com
 
