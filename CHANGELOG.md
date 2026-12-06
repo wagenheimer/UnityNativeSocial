@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.55.0] - 2026-12-06
+- 16173dc feat(appdeployhub): sign in with browser, default server appdeployhub.com
+
 ### Added
 - feat(appdeployhub): "Sign in with browser" is the main way to connect. It opens AppDeployHub in the default browser; you sign in there (password, passkey, 2FA, Google/GitHub) and click Allow, and the editor receives its key by itself, over a loopback address with PKCE. No password is typed into Unity. E-mail + password and a pasted API key are still there under Advanced.
 - feat(automation): `NativeSocialAutomation.SignInWithBrowser()` (poll `IsBusy` / `LastReport`), `CancelSignIn()` and `SignOut()`, so an AI agent driving the editor through the Unity CLI can get a session without anyone typing a password. See AI_AUTOMATION.md.
