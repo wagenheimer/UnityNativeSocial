@@ -180,7 +180,7 @@ namespace Wagenheimer.NativeSocial.Editor
             _onComplete = onComplete;
             _queue.Clear();
 
-            if (!IsRegistered(Edm4uPackageId))
+            if (!IsRegistered(Edm4uPackageId) && !IsRegistered("com.unity.external-dependency-manager"))
                 _queue.Enqueue(new Step { Id = Edm4uPackageId, Spec = Edm4uGitUrl });
             _queue.Enqueue(new Step { Id = PackageId, Spec = GitUrl });
 
