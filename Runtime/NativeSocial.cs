@@ -512,6 +512,7 @@ namespace Wagenheimer.NativeSocial
         /// <param name="callback">Invoked with true on successful authentication, false on failure or on any non-supported platform.</param>
         public static void Authenticate(Action<bool> callback)
         {
+            _signInAttempted = true;
 #if UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
             if (!_initialized)
                 Debug.LogWarning("[NativeSocial] Authenticate called before Initialize: the achievement maps are not ready yet, so queued progress cannot be delivered.");
@@ -624,6 +625,7 @@ namespace Wagenheimer.NativeSocial
         /// </summary>
         public static void AuthenticateManually(Action<bool> callback)
         {
+            _signInAttempted = true;
 #if UNITY_ANDROID && WAGENHEIMER_NATIVESOCIAL_GPGS
             EnsureGpgsActivated();
             LogAndroidDiagnosticsOnce();

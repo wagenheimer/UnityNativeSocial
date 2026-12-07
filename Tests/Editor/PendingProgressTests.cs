@@ -8,6 +8,14 @@ namespace Wagenheimer.NativeSocial.Tests
     /// </summary>
     public class PendingProgressTests
     {
+        [TestCase(false, false, true, TestName = "NoSignInAttempt_FirstQueue_Warns")]
+        [TestCase(false, true, false, TestName = "NoSignInAttempt_AlreadyWarned_StaysQuiet")]
+        [TestCase(true, false, false, TestName = "SignInAttempted_DoesNotWarn")]
+        public void ShouldWarnNoSignInAttempt(bool attempted, bool alreadyWarned, bool expected)
+        {
+            Assert.AreEqual(expected, NativeSocial.ShouldWarnNoSignInAttempt(attempted, alreadyWarned));
+        }
+
         [Test]
         public void Merge_KeepsTheHighestProgress()
         {

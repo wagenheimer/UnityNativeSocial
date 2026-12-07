@@ -18,6 +18,29 @@ namespace Wagenheimer.NativeSocial
 
         private static Dictionary<string, PendingProgress> _pendingProgress;
 
+        /// <summary>Set by <see cref="Authenticate"/> / <see cref="AuthenticateManually"/> (and so by AutoConnect).</summary>
+        private static bool _signInAttempted;
+        private static bool _warnedNoSignInAttempt;
+
+        /// <summary>
+        /// Nothing signs in on its own: a game that never calls AutoConnect/Authenticate keeps every update in the
+        /// queue forever without any error. Warn once, the first time that happens.
+        /// </summary>
+        internal static bool ShouldWarnNoSignInAttempt(bool signInAttempted, bool alreadyWarned) =>
+            !signInAttempted && !alreadyWarned;
+
+        private static void WarnIfSignInNeverAttempted(string platform)
+        {
+            if (!ShouldWarnNoSignInAttempt(_signInAttempted, _warnedNoSignInAttempt)) return;
+            _warnedNoSignInAttempt = true;
+
+            var message = $"[NativeSocial] Achievement progress is being queued for {platform}, but the game has not called " +
+                          "NativeSocial.AutoConnect() or Authenticate() yet. Nothing signs in on its own: call AutoConnect() " +
+                          "right after Initialize() on this store, or the progress is never delivered.";
+            Debug.LogWarning(message);
+            OnLog?.Invoke(message);
+        }
+
         [Serializable]
         internal class PendingProgress
         {
@@ -80,6 +103,8 @@ namespace Wagenheimer.NativeSocial
 
         private static void QueuePendingProgress(string locId, int current, int total, bool completed, string platform)
         {
+            WarnIfSignInNeverAttempted(platform);
+
             var pending = LoadPendingProgress();
             if (!pending.TryGetValue(locId, out var entry))
             {
