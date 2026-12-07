@@ -129,6 +129,12 @@ The easiest and cleanest way to connect on all platforms with zero boilerplate:
 NativeSocial.AutoConnect(enablePlatformSocial: Main.main.IsMobile);
 ```
 
+On **iOS and Android, `Initialize` already calls `AutoConnect` for you**, so a game cannot ship without signing in (Android
+skips it when the app came from the Amazon Appstore or the device has no Google Play Services). Calling `AutoConnect`
+again right after `Initialize` is safe: it waits for the attempt already running. Pass `autoConnect: false` to
+`Initialize` to keep full control. macOS is never automatic, because only the game knows whether the build is a Mac
+App Store one. If progress is queued and nothing has tried to sign in, NativeSocial logs a warning once.
+
 `AutoConnect` automatically:
 - Enables Google Play Games with debug logging and handles fallback to manual sign-in on Android. If the player dismisses that sign-in screen, it is not shown again at startup (remembered until a successful sign-in); `OpenAchievementsUI` still offers sign-in from the achievements button.
 - Logs a `GPGS diagnostics` block on Android (package, Play Games app id, **SHA-1 of the certificate that signed the install**, installer, Play services versions). Also available as `NativeSocial.GetAndroidDiagnostics()` and in the debug overlay.

@@ -134,7 +134,9 @@ namespace Wagenheimer.NativeSocial.Editor
                     analysis.InitializePath = path;
                 }
 
-                if (!analysis.HasAuthenticate && (text.Contains("NativeSocial.AutoConnect") || text.Contains("NativeSocial.Authenticate") || text.Contains("Social.localUser.Authenticate") || text.Contains("PlayGamesPlatform.Instance.Authenticate")))
+                // Initialize signs in by itself on iOS/Android unless the game opts out with autoConnect: false.
+                var initializeSignsIn = text.Contains("NativeSocial.Initialize") && !text.Contains("autoConnect: false");
+                if (!analysis.HasAuthenticate && (initializeSignsIn || text.Contains("NativeSocial.AutoConnect") || text.Contains("NativeSocial.Authenticate") || text.Contains("Social.localUser.Authenticate") || text.Contains("PlayGamesPlatform.Instance.Authenticate")))
                 {
                     analysis.HasAuthenticate = true;
                     analysis.AuthenticatePath = path;

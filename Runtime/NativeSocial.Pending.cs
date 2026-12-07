@@ -35,8 +35,8 @@ namespace Wagenheimer.NativeSocial
             _warnedNoSignInAttempt = true;
 
             var message = $"[NativeSocial] Achievement progress is being queued for {platform}, but the game has not called " +
-                          "NativeSocial.AutoConnect() or Authenticate() yet. Nothing signs in on its own: call AutoConnect() " +
-                          "right after Initialize() on this store, or the progress is never delivered.";
+                          "NativeSocial.AutoConnect() or Authenticate() yet (Initialize only does it on iOS/Android without autoConnect: false). " +
+                          "Call AutoConnect() right after Initialize() on this store, or the progress is never delivered.";
             Debug.LogWarning(message);
             OnLog?.Invoke(message);
         }

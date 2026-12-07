@@ -84,12 +84,18 @@ namespace Wagenheimer.NativeSocial
         /// <param name="steamMap">Maps game-defined LocID -> <see cref="SteamEntry"/> (Steam stat + achievement API names). Pass null if not targeting Steam.</param>
         /// <param name="androidLeaderboardMap">Maps game-defined LocID -> Google Play Games leaderboard ID. Only used on Android for <see cref="SubmitScore"/>/<see cref="ShowLeaderboardUI(string)"/>.</param>
         /// <param name="iosLeaderboardMap">Maps game-defined LocID -> Game Center leaderboard ID. Only used on iOS for <see cref="SubmitScore"/>/<see cref="ShowLeaderboardUI(string)"/>.</param>
+        /// <param name="autoConnect">
+        /// On iOS and on Android with Google Play Games, signs in right away (<see cref="AutoConnect"/>), so a game
+        /// cannot forget it. Android skips it when installed from the Amazon Appstore or without Google Play Services.
+        /// Pass false to decide yourself; macOS always leaves it to the game (it depends on the store).
+        /// </param>
         public static void Initialize(
             Dictionary<string, string> androidMap = null,
             Dictionary<string, string> iosMap = null,
             Dictionary<string, SteamEntry> steamMap = null,
             Dictionary<string, string> androidLeaderboardMap = null,
-            Dictionary<string, string> iosLeaderboardMap = null)
+            Dictionary<string, string> iosLeaderboardMap = null,
+            bool autoConnect = true)
         {
             _androidMap = androidMap ?? new Dictionary<string, string>();
             _iosMap = iosMap ?? new Dictionary<string, string>();
@@ -114,6 +120,7 @@ namespace Wagenheimer.NativeSocial
 #endif
 
             OnLog?.Invoke($"[NativeSocial] Initialized. Android={_androidMap.Count}, iOS={_iosMap.Count}, Steam={_steamMap.Count}");
+            AutoConnectOnInitialize(autoConnect);
         }
 
         // ── Status ────────────────────────────────────────────────────
@@ -673,7 +680,7 @@ namespace Wagenheimer.NativeSocial
         /// Pass true to allow platform social services on desktop (e.g. <c>Config.Publisher == Publisher.MacAppStore</c>). On mobile platforms (Android/iOS), this is considered always true.
         /// </param>
         /// <param name="onComplete">Optional callback invoked with the final authentication outcome.</param>
-        public static void AutoConnect(bool enablePlatformSocial = true, Action<bool> onComplete = null)
+        private static void AutoConnectCore(bool enablePlatformSocial, Action<bool> onComplete)
         {
 #if UNITY_IOS
             Debug.Log("[NativeSocial] AutoConnect: Initiating Apple Game Center authentication...");
