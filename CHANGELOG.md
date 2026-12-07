@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.58.0] - 2026-12-07
+- fb0d119 feat: Initialize signs in by itself on iOS and Android
+
 ## [1.57.0] - 2026-12-07
 - 8967d4f feat: warn once when progress queues but sign-in was never attempted
 
