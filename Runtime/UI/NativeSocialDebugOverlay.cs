@@ -1626,7 +1626,7 @@ NativeSocial.OnAuthenticated += AutoSyncAfterAuth;
             authenticated = isAuth;
             if (_floatingDot != null) _floatingDot.style.backgroundColor = isAuth ? ColorAccentGreen : ColorAccentAmber;
 
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             bool isAuth = NativeSocial.IsAuthenticated;
             if (_authStatusLabel != null)
             {
@@ -1659,7 +1659,7 @@ NativeSocial.OnAuthenticated += AutoSyncAfterAuth;
             authenticated = isAuth;
             if (_floatingDot != null) _floatingDot.style.backgroundColor = isAuth ? ColorAccentGreen : ColorAccentAmber;
 
-#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             bool steam = NativeSocial.SteamReady;
             if (_authStatusLabel != null)
             {

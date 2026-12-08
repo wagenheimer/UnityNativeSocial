@@ -65,7 +65,7 @@ namespace Wagenheimer.NativeSocial
         {
             get
             {
-#if WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
                 return SteamReady;
 #else
                 return true;

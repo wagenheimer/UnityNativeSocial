@@ -12,7 +12,7 @@ namespace Wagenheimer.NativeSocial
         /// <summary>Entitlement macOS/iOS needs before <c>GKLocalPlayer</c> will authenticate.</summary>
         internal const string AppleGameCenterEntitlement = "com.apple.developer.game-center";
 
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
         /// <summary>Reports the mapped Game Center achievement as a 0-100% completion percentage.</summary>
         /// <param name="locId">Game-defined achievement key, looked up in <see cref="_iosMap"/> to find the Game Center achievement ID.</param>
         /// <param name="current">Current progress count (e.g. 5 wildcards collected so far). Combined with <paramref name="total"/> to compute the percentage Game Center expects.</param>

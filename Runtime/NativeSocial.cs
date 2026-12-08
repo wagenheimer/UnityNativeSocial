@@ -7,7 +7,7 @@ using GooglePlayGames;
 using GooglePlayGames.BasicApi;
 #endif
 
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
 using UnityEngine.SocialPlatforms.GameCenter;
 #endif
 
@@ -106,7 +106,7 @@ namespace Wagenheimer.NativeSocial
             _sentUnlocks.Clear();
             _initialized = true;
 
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             try
             {
                 // In Unity, GameKit completion banner is disabled by default. Enable it so Apple's native
@@ -132,7 +132,7 @@ namespace Wagenheimer.NativeSocial
         /// signed out is queued and sent after the next sign-in.
         /// </summary>
         public static bool IsAuthenticated { get; private set; }
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
         /// <summary>
         /// Whether Game Center currently reports a signed-in player. Unity's deprecated Social facade is the
         /// only query point Game Center exposes, so this mirrors <c>Social.localUser.authenticated</c> and
@@ -197,9 +197,9 @@ namespace Wagenheimer.NativeSocial
             // no runtime platform switch here, each build only ever contains its own path.
 #if UNITY_ANDROID && WAGENHEIMER_NATIVESOCIAL_GPGS
             ReportAndroid(locId, delta, current, completed);
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             ReportIOS(locId, current, total, completed);
-#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             ReportSteam(locId, delta, current, completed);
 #else
             OnLog?.Invoke($"[NativeSocial] Report('{locId}') not dispatched: no platform backend on this build target ({Application.platform}). Editor/standalone without Steam keeps progress local only.");
@@ -221,7 +221,7 @@ namespace Wagenheimer.NativeSocial
         {
             if (!_initialized || string.IsNullOrEmpty(locId)) return;
 
-#if WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             // Not recorded as sent, so it goes out once Steam is ready.
             if (!SteamReady) return;
 #endif
@@ -255,9 +255,9 @@ namespace Wagenheimer.NativeSocial
 
 #if UNITY_ANDROID && WAGENHEIMER_NATIVESOCIAL_GPGS
             SyncCompletedAndroid(completedLocIds);
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             SyncCompletedIOS(completedLocIds);
-#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#elif WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             SyncCompletedSteam(completedLocIds);
 #endif
         }
@@ -311,7 +311,7 @@ namespace Wagenheimer.NativeSocial
             OnLog?.Invoke("[NativeSocial] Opening GPGS native achievements UI.");
             PlayGamesPlatform.Instance.ShowAchievementsUI();
             return true;
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             if (!IsAuthenticated)
             {
                 OnLog?.Invoke("[NativeSocial] ShowAchievementsUI skipped: not authenticated with Game Center (the native screen would be empty/locked).");
@@ -366,7 +366,7 @@ namespace Wagenheimer.NativeSocial
                     onResult?.Invoke(false, err);
                 }
             });
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             Debug.Log("[NativeSocial] OpenAchievementsUI: Not authenticated. Requesting Apple Game Center sign-in...");
             Authenticate(success =>
             {
@@ -413,7 +413,7 @@ namespace Wagenheimer.NativeSocial
                 PlayGamesPlatform.Instance.ReportScore(score, androidId, ok => LogGpgsCallback("ReportScore", androidId, locId, ok));
             }
             else OnLog?.Invoke($"[NativeSocial] SubmitScore('{locId}') skipped: no GPGS leaderboard id mapped.");
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             if (_iosLeaderboardMap.TryGetValue(locId, out var iosId))
             {
                 OnLog?.Invoke($"[NativeSocial] Game Center ReportScore('{iosId}') = {score}.");
@@ -446,7 +446,7 @@ namespace Wagenheimer.NativeSocial
             }
             OnLog?.Invoke($"[NativeSocial] ShowLeaderboardUI skipped: no GPGS leaderboard id mapped for '{locId}'.");
             return false;
-#elif UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             if (locId != null && _iosLeaderboardMap.ContainsKey(locId))
             {
                 OnLog?.Invoke($"[NativeSocial] Opening Game Center leaderboards UI for '{locId}'.");
@@ -520,7 +520,7 @@ namespace Wagenheimer.NativeSocial
         public static void Authenticate(Action<bool> callback)
         {
             _signInAttempted = true;
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM)
+#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
             if (!_initialized)
                 Debug.LogWarning("[NativeSocial] Authenticate called before Initialize: the achievement maps are not ready yet, so queued progress cannot be delivered.");
 
@@ -692,7 +692,7 @@ namespace Wagenheimer.NativeSocial
                     Debug.LogWarning($"[NativeSocial] Game Center authentication: Failed. Report: {LastAuthenticationReport}");
                 onComplete?.Invoke(success);
             });
-#elif UNITY_STANDALONE_OSX && !WAGENHEIMER_NATIVESOCIAL_STEAM
+#elif UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS)
             if (!enablePlatformSocial)
             {
                 Debug.Log("[NativeSocial] AutoConnect: Skipped on macOS (platform social is disabled for this store/publisher).");

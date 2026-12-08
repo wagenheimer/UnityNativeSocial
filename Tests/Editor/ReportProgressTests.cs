@@ -14,7 +14,7 @@ namespace Wagenheimer.NativeSocial.Tests
         public void SetUp()
         {
             NativeSocial.Initialize(new Dictionary<string, string>(), new Dictionary<string, string>(), new Dictionary<string, SteamEntry>());
-#if WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             NativeSocial.SteamReady = true;
 #endif
             _reports.Clear();
@@ -25,7 +25,7 @@ namespace Wagenheimer.NativeSocial.Tests
         public void TearDown()
         {
             NativeSocial.OnReport -= Record;
-#if WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
             NativeSocial.SteamReady = false;
 #endif
         }
@@ -52,7 +52,7 @@ namespace Wagenheimer.NativeSocial.Tests
             CollectionAssert.AreEqual(new[] { "10/10 True" }, _reports);
         }
 
-#if WAGENHEIMER_NATIVESOCIAL_STEAM && !UNITY_ANDROID && !UNITY_IOS
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && !UNITY_ANDROID && !UNITY_IOS
         [Test]
         public void KeepsValueForLaterWhenSteamIsNotReady()
         {
