@@ -61,6 +61,9 @@ namespace Wagenheimer.NativeSocial
 
         [Tooltip("Number of steps to unlock this achievement if IsIncremental is true (Google Play Games).")]
         public int StepsToUnlock;
+
+        [Tooltip("Players can reliably earn this in their first hour. Google Play asks for at least 4 such achievements (Level Up quality guidelines). Not sent to any store: the Play Console computes its own column from player data.")]
+        public bool FirstHour;
     }
 
     /// <summary>
@@ -149,6 +152,15 @@ namespace Wagenheimer.NativeSocial
             }
             return result.ToString();
         }
+
+        /// <summary>Google Play quality guidelines: minimum achievements a game ships (40+ recommended).</summary>
+        public const int PlayMinAchievements = 10;
+
+        /// <summary>Google Play quality guidelines: minimum achievements reachable in the first hour of play.</summary>
+        public const int PlayMinFirstHourAchievements = 4;
+
+        /// <summary>How many achievements (entries) are marked <see cref="AchievementTierEntry.FirstHour"/>.</summary>
+        public int CountFirstHour() => Entries.Count(e => e.FirstHour);
 
         /// <summary>How many tiers the given trophy has in this map.</summary>
         public int TierCount(int trophyNumber) => Entries.Count(e => e.TrophyNumber == trophyNumber);

@@ -262,6 +262,17 @@ value (legacy), `false` adds the reported `delta` to the stat's cached value.
 `BuildSteamMap` falls back to `SteamStat` when empty). For the legacy behavior pick **Stat threshold +
 Write stat as absolute counter** in the map's "Steam unlock model" card.
 
+## Google Play quality targets
+
+| Target | Where to check |
+|---|---|
+| 10+ achievements (40+ recommended) | Setup Audit |
+| 4+ achievements reachable in the first hour | Mark **First Hour** in the achievement editor; Setup Audit counts them |
+| Progress saved in the cloud ([Unity Cloud Save](https://github.com/wagenheimer/UnityCloudSave) or Play Games Snapshots) | Setup Audit and Checklist |
+
+Play Console's "Unlockable within 1 hour" column is computed by Google; it cannot be set by hand. Enabling "Saved games"
+there does nothing without game code. See the [guidelines](https://developer.android.com/games/guidelines).
+
 ## Editor Dashboard
 
 `Tools > Wagenheimer > Native Social > Dashboard...` (or `Verify Setup...` to jump straight to the audit)

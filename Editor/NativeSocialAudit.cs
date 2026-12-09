@@ -655,7 +655,11 @@ public class NativeSocialBootstrap : MonoBehaviour
                     gpgsFound ? AuditSeverity.Warning : AuditSeverity.Info,
                     whatIsThis: "Each achievement must have its Google Play Console ID configured in your AchievementTierMap so it can unlock on Android.",
                     assetPath: mapPath);
+
+                AuditPlayQuality(results, map, mapPath);
             }
+
+            AuditSavedGames(results);
 
             var code = AnalyzeProjectCode();
             Add(results, CategoryAndroid, "Google Play Games Player Sign-In", code.HasAuthenticate,
@@ -669,6 +673,43 @@ public class NativeSocialBootstrap : MonoBehaviour
                 assetPath: code.AuthenticatePath ?? code.InitializePath);
 
             AuditGameStats(results);
+        }
+
+        /// <summary>Google Play quality guidelines that the Play Console does not warn about until Google measures them.</summary>
+        private static void AuditPlayQuality(List<AuditResult> results, AchievementTierMap map, string mapPath)
+        {
+            if (!map.Targets(AchievementPlatforms.Android)) return;
+
+            int total = map.Entries.Count;
+            Add(results, CategoryAndroid, "Google Play quality: number of achievements", total >= AchievementTierMap.PlayMinAchievements,
+                $"{total} achievements (minimum {AchievementTierMap.PlayMinAchievements}, 40 or more recommended).",
+                $"Only {total} achievements; Google Play asks for at least {AchievementTierMap.PlayMinAchievements} (40 or more recommended).",
+                "Add achievements to the tier map and import them in Play Console.",
+                "Select Map Asset", () => Selection.activeObject = map, AuditSeverity.Warning,
+                whatIsThis: "Part of Google Play Games quality guidelines (Level Up).", assetPath: mapPath);
+
+            int firstHour = map.CountFirstHour();
+            Add(results, CategoryAndroid, "Google Play quality: achievements in the first hour", firstHour >= AchievementTierMap.PlayMinFirstHourAchievements,
+                $"{firstHour} achievements are marked as reachable in the first hour.",
+                $"{firstHour} achievements marked as reachable in the first hour; Google Play asks for at least {AchievementTierMap.PlayMinFirstHourAchievements}.",
+                "Play the first hour, then tick 'First Hour' on the achievements a new player reliably earns. If there are fewer than 4, add early ones to the game design.",
+                "Select Map Asset", () => Selection.activeObject = map, AuditSeverity.Warning,
+                whatIsThis: "Required for Play Games Quests. The Play Console column 'Unlockable within 1 hour' is computed by Google from player data; it cannot be ticked there.", assetPath: mapPath);
+        }
+
+        /// <summary>The "Saved games" switch lives in the Play Console, so only the project side can be detected.</summary>
+        private static void AuditSavedGames(List<AuditResult> results)
+        {
+            var manifest = ReadProjectFile("Packages/manifest.json");
+            bool cloudSave = manifest != null &&
+                             (manifest.Contains("\"com.wagenheimer.cloudsave\"") || manifest.Contains("\"com.unity.services.cloudsave\""));
+
+            Add(results, CategoryAndroid, "Google Play quality: cloud save", cloudSave,
+                "A cloud save package is installed. Check on a second device that progress really comes back.",
+                "No cloud save package found: players lose progress when they change device, and Google Play quality guidelines ask for it.",
+                "Add com.wagenheimer.cloudsave (https://github.com/wagenheimer/UnityCloudSave). If you use Play Games Snapshots instead, also enable 'Saved games' in Play Games Services > Configuration.",
+                failSeverity: AuditSeverity.Info,
+                whatIsThis: "Turning on 'Saved games' in Play Console does nothing by itself: the game has to save and load the data.");
         }
 
         #endregion

@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Google Play quality targets: `FirstHour` flag on achievement entries, Setup Audit checks (10+ achievements, 4+ in the first hour, cloud save), two checklist items and the matching README/AGENTS.md sections.
+
 ## [1.59.0] - 2026-12-09
 - aee7c09 feat: point Google Play achievements to the ZIP import, never the API push
 

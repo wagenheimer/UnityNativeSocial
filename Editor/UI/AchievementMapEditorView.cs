@@ -1205,7 +1205,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                 var notEarned = AchievementTextResolver.NotEarned(e, _language);
 
                 tierLabel.text = AchievementTierMap.RomanNumeral(e.Tier);
-                nameLabel.text = $"{(string.IsNullOrEmpty(name.Text) ? "(no name)" : name.Text)}   ·   {e.Points} pts{(e.IsHidden ? "   ·   hidden" : string.Empty)}";
+                nameLabel.text = $"{(string.IsNullOrEmpty(name.Text) ? "(no name)" : name.Text)}   ·   {e.Points} pts{(e.IsHidden ? "   ·   hidden" : string.Empty)}{(e.FirstHour ? "   ·   1st hour" : string.Empty)}";
                 StyleText(earnedLabel, "✔ Earned: ", earned, _language);
                 StyleText(notEarnedLabel, "○ Not earned: ", notEarned, _language);
                 nameLabel.tooltip = SourceTooltip(name, _language);
@@ -1285,7 +1285,7 @@ namespace Wagenheimer.NativeSocial.Editor.UI
                 }
             }
 
-            Section("IDENTITY", "TrophyNumber", "Tier", "Points", "IsHidden");
+            Section("IDENTITY", "TrophyNumber", "Tier", "Points", "IsHidden", "FirstHour");
             Section("PLATFORM IDS", "SteamStat", "SteamAchievement", "GooglePlayId", "AppleId");
             Section("I2 LOCALIZATION TERMS (preferred)", "NameTerm", "EarnedDescriptionTerm", "NotEarnedDescriptionTerm");
             Section("LITERAL FALLBACKS (used only when a term is empty or has no translation)", "DisplayName", "EarnedDescription", "NotEarnedDescription");

@@ -131,6 +131,22 @@ UPM package. Repo root = package root, installed via git URL, no wrapper Unity p
 Never put an emoji/symbol inline at the start of a `Button.text` (or a lone `Label`) — on Windows the fallback glyph draws wider than it measures and the following text overlaps the icon. Use `NativeSocialUIStyle.ApplyIconText(button, text)` (and `CreateIconLabel` for title labels) so the icon gets its own reserved box.
 
 
+## REQUIRED: Google Play quality targets (check these on every game)
+
+Do this whenever you add or review achievements, or work on a game's Google Play presence. The Play Console does not
+explain them, and the Setup Audit reports the first three.
+
+1. **10 or more achievements** (40+ recommended).
+2. **4 or more achievements a new player reliably earns in the first hour.** Check the game's level data and triggers,
+   then set `FirstHour` on those entries of the `AchievementTierMap`. If fewer than 4 qualify, propose early
+   achievements to the developer. Play Console has no checkbox: "Unlockable within 1 hour" is computed by Google.
+3. **Cloud save** (`com.wagenheimer.cloudsave` or Play Games Snapshots). The Console's "Saved games" switch is only
+   for Snapshots and does nothing without game code.
+4. Play Games Services v2 initialised at startup (`NativeSocial.AutoConnect`).
+
+Source: https://developer.android.com/games/guidelines (checked 2026-12-09; verify before relying on it).
+Games aimed mainly at children under 13 are exempt.
+
 ## REQUIRED: Android certificates and remote sign-in setup
 
 Read [docs/ANDROID_SIGN_IN_SETUP.md](docs/ANDROID_SIGN_IN_SETUP.md) before diagnosing Android sign-in or changing setup instructions. Keep that guide, README and `Editor/UI/NativeSocialChecklistView.cs` consistent.
