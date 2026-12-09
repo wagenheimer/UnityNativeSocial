@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.59.0] - 2026-12-09
+- aee7c09 feat: point Google Play achievements to the ZIP import, never the API push
+
 ### Changed
 - Google Play achievements: the API push sends no icons (Play Games cannot publish) and conflicts with the ZIP import, so the tool now points to the correct flow (AppDeployHub "Exportar ZIP (Play Console)" + Play Console import + sync + Pull) in the Tier Map card, the Send dialog, the automation report, the audit hint, README, AI_AUTOMATION.md and AGENTS.md.
 
