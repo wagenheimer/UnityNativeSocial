@@ -651,7 +651,8 @@ namespace Wagenheimer.NativeSocial
                 OnAuthenticated?.Invoke(success);
                 Debug.Log($"[NativeSocial] GPGS ManuallyAuthenticate callback after {elapsed * 1000f:0} ms: status={status}, success={success}, localUser={Social.localUser.userName} ({Social.localUser.id})");
 
-                if (!success && status == SignInStatus.Canceled && elapsed < QuickCancelSeconds)
+                // The Editor only has the DummyClient, which always answers Canceled in 0 ms: not a real failure.
+                if (!success && status == SignInStatus.Canceled && elapsed < QuickCancelSeconds && !Application.isEditor)
                     Debug.LogError($"[NativeSocial] GPGS manual sign-in was Canceled after only {elapsed * 1000f:0} ms - too fast for a player to cancel. " +
                                    "Google rejected this install before showing the sign-in UI: almost always the signing SHA-1 below is not registered for this package " +
                                    "in Play Console > Play Games Services > Credentials, or the device account is not a tester while Play Games Services is unpublished.\n" +
