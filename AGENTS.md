@@ -62,6 +62,10 @@ UPM package. Repo root = package root, installed via git URL, no wrapper Unity p
   `/api/v1`; results are delivered on the main thread by polling `EditorApplication.update`, never from a background
   thread). `ValidateBaseUrl` refuses plain http except for localhost so the key never travels unencrypted. A push to
   Google Play / Apple is opt-in per call and must stay opt-in: it creates real achievements on the store.
+  **Google Play must NOT be pushed by API** (no icons, so Play Games cannot publish, and a later ZIP import duplicates):
+  the correct flow is AppDeployHub "Exportar ZIP (Play Console)" + Play Console import + "Sincronizar IDs do Google" + Pull.
+  `AchievementHubFlows.GooglePlayCorrectFlow` is the single text for that; the Tier Map card, the Send dialog, the
+  automation report and the audit hint all use or echo it, and the AppDeployHub MCP warns about it too. Keep them in sync.
   The wire format is AppDeployHub `appdeployhub-achievements/v1` plus the optional per-entry `localizations` list; the
   AppDeployHub side lives in its `AchievementExchange` / `AchievementImportService` and must be kept in sync by hand.
   `Editor/AssemblyInfo.cs` exposes internals to `Wagenheimer.NativeSocial.EditorTests`.

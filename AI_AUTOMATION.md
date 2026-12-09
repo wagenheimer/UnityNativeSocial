@@ -23,8 +23,16 @@ open editor instead.
   then poll `IsBusy` until false and read `LastReport` (*Signed in … as …*). No password ever goes
   through the editor or the agent. CI can set `APPDEPLOYHUB_API_KEY` instead. Never ask for, read or
   print a password or key.
-- **Store pushes are real:** `Send(true, true)` creates the achievements on Google Play and
-  Game Center. Do it only when the user asked for it.
+- **Store pushes are real:** a push creates the achievements on the store. Do it only when the user asked for it.
+- **Google Play: never use the API push (`Send(true, ...)`, or the MCP `push_achievements` / `pushGooglePlay`).**
+  It sends texts and points but **no icons**, and Play Games Services refuses to publish while any achievement has
+  no 512x512 icon (and a later ZIP import then creates duplicates). The correct way, always:
+  1. `Send(false, <gameCenter>)` so AppDeployHub has the rows and the icons.
+  2. In AppDeployHub, the app's Google Play Achievements page > **Exportar ZIP (Play Console)** (texts + 512x512 icons).
+  3. Play Console > Play Games Services > Achievements > **Import** that ZIP.
+  4. AppDeployHub > **Sincronizar IDs do Google** (MCP `sync_achievements`), then `Pull()` here.
+  If achievements were already created by the API push, clear them first (AppDeployHub "Limpar Google Play") and import the ZIP.
+  Game Center is different: its API push is fine.
 
 ## Calls
 
@@ -56,10 +64,10 @@ unity command script eval "$A.LastReport" --project-path "$P"
 0. `Status()`; if not signed in, `SignInWithBrowser()` → ask the user to click Allow → poll.
 1. `Status()` and `Audit()`; fix what is real (`ApplyAuditFixes()`, `InstallPlayGamesPlugin()`).
 2. `ListApps()` → `SelectApps(android, ios)`.
-3. `Send(true, true)` → poll → read `LastReport`.
-4. Wait for the store pushes (AppDeployHub MCP: `get_app_status` / `get_store_operation`, or the
-   app's Achievements page), then `Pull()` → poll. `Status()` should now show every Google Play
-   and Game Center id.
+3. `Send(false, true)` (Game Center push only; Google Play goes by ZIP, see above) → poll → read `LastReport`.
+4. Google Play: export the ZIP in AppDeployHub, import it in Play Console, `sync_achievements`. Game Center: wait for the
+   push (AppDeployHub MCP: `get_app_status` / `get_store_operation`). Then `Pull()` → poll. `Status()` should now show
+   every Google Play and Game Center id.
 5. `SetupPlayGames()` → poll. Missing application id = set it on the Android app in AppDeployHub
    (Play Console > Play Games Services > Configuration), then run it again.
 6. `Audit()` again. Commit the tier map and the Android files it changed.

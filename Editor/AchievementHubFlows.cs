@@ -19,6 +19,15 @@ namespace Wagenheimer.NativeSocial.Editor
             public AppDeployHubClient.Response? Unauthorized;
         }
 
+        /// <summary>
+        /// The one correct way to create Google Play achievements. The API push sends texts and points only, no icons, and Play Games Services will not
+        /// publish while any achievement has no 512x512 icon; the ZIP import also avoids duplicates and keeps the order.
+        /// </summary>
+        internal const string GooglePlayCorrectFlow =
+            "Google Play: do NOT use the API push (it sends no icons, so Play Games cannot be published). Use AppDeployHub > the app's Google Play " +
+            "Achievements page > \"Exportar ZIP (Play Console)\", import that ZIP in Play Console > Play Games Services > Achievements > Import, then " +
+            "\"Sincronizar IDs do Google\" in AppDeployHub and Pull here to write the CgkI… ids into the map.";
+
         internal static bool IsDeadSession(AppDeployHubClient.Response response) => response.Status == 401 && !AppDeployHubSettings.TokenFromEnvironment;
 
         /// <summary>

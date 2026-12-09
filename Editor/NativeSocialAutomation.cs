@@ -150,7 +150,8 @@ namespace Wagenheimer.NativeSocial.Editor
             var plans = targets.Apps.ToDictionary(t => t.id, t => AchievementIconUploader.Plan(map, t.platform, root));
 
             var result = await AchievementHubFlows.SendAsync(targets.Apps, json, plans, pushGooglePlay, pushGameCenter);
-            return warning + Describe(result);
+            // Always remind the agent: even without the push, Google Play still needs the ZIP import to get icons.
+            return warning + Describe(result) + "\n\n" + AchievementHubFlows.GooglePlayCorrectFlow;
         });
 
         /// <summary>

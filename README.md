@@ -365,6 +365,21 @@ The export format is intentionally simple, versioned JSON (see
 `Editor/AchievementExchangeExporter.cs`) — if you don't use AppDeployHub, it's still a reasonable
 starting point for writing your own importer against Google Play Console / App Store Connect.
 
+### Google Play achievements: always import the ZIP (not the API push)
+
+The AppDeployHub API push to Google Play sends texts and points only, **no icons**. Play Games Services will not
+publish while any achievement lacks its 512x512 icon, and importing the ZIP afterwards creates duplicates. So for
+Google Play, always:
+
+1. **Send to AppDeployHub** without the Google Play push (rows + icons).
+2. In AppDeployHub, the app's *Google Play Achievements* page: **Exportar ZIP (Play Console)**.
+3. Play Console > Play Games Services > Achievements > **Import** that ZIP.
+4. AppDeployHub: **Sincronizar IDs do Google**, then **Pull from AppDeployHub** here to write the `CgkI…` ids.
+
+The Tier Map editor shows this next to the push toggles and repeats it in the confirmation dialog, `Send()` from
+`NativeSocialAutomation` returns it in its report, and the AppDeployHub MCP warns an AI agent that asks for the push.
+Game Center has no such limit; its API push is fine.
+
 ### Sending straight to AppDeployHub (no file, no key to copy)
 
 The achievement editor has a **☁ AppDeployHub** card that pushes the whole map to AppDeployHub through its API:

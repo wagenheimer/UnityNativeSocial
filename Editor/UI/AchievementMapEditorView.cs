@@ -566,7 +566,9 @@ namespace Wagenheimer.NativeSocial.Editor.UI
 
             card.Add(BuildStoreIconFolders());
 
-            var pushGp = new Toggle("Also queue the Google Play push (creates the achievements on the store)") { value = _pushGooglePlay };
+            card.Add(new HelpBox(AchievementHubFlows.GooglePlayCorrectFlow, HelpBoxMessageType.Info) { style = { marginTop = 6 } });
+
+            var pushGp = new Toggle("Google Play API push (not recommended: no icons, see the note above)") { value = _pushGooglePlay };
             pushGp.RegisterValueChangedCallback(e => _pushGooglePlay = e.newValue);
             var pushGc = new Toggle("Also queue the Apple Game Center push (creates the achievements on the store)") { value = _pushGameCenter };
             pushGc.RegisterValueChangedCallback(e => _pushGameCenter = e.newValue);
@@ -699,8 +701,10 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             if (sharedTargets.Count > 0 && targets.Count > sharedTargets.Count)
                 message += "\n\n" + string.Join(", ", sharedTargets.Select(t => t.name)) + " is a Cross-platform record, so it receives BOTH Google Play and Game Center rows, " +
                            "not only the store of its own platform.";
+            if (_pushGooglePlay)
+                message += "\n\n⚠ " + AchievementHubFlows.GooglePlayCorrectFlow;
             if (_pushGooglePlay || _pushGameCenter)
-                message += "\n\n⚠ You also chose to QUEUE A STORE PUSH: " +
+                message +="\n\n⚠ You also chose to QUEUE A STORE PUSH: " +
                            string.Join(" and ", new[] { _pushGooglePlay ? "Google Play" : null, _pushGameCenter ? "Apple Game Center" : null }.Where(x => x != null)) +
                            " — that creates the achievements for real on the store console.";
             if (!EditorUtility.DisplayDialog("Send to AppDeployHub", message, "Send", "Cancel")) return;

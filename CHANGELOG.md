@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Google Play achievements: the API push sends no icons (Play Games cannot publish) and conflicts with the ZIP import, so the tool now points to the correct flow (AppDeployHub "Exportar ZIP (Play Console)" + Play Console import + sync + Pull) in the Tier Map card, the Send dialog, the automation report, the audit hint, README, AI_AUTOMATION.md and AGENTS.md.
+
 ## [1.58.2] - 2026-12-09
 - 0be4673 fix: do not log the quick-cancel GPGS error in the Editor (DummyClient always cancels in 0 ms)
 

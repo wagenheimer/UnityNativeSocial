@@ -1167,7 +1167,7 @@ public class NativeSocialBootstrap : MonoBehaviour
         /// <summary>How to fill the store IDs: with AppDeployHub it is Send (with the push) and Pull, not copy and paste.</summary>
         private static string StoreIdHint(AchievementTierMap map, string manual) =>
             map.ShowsAppDeployHub
-                ? "In the achievement map: Send to AppDeployHub with the store push ticked, wait for the push to finish, then Pull from AppDeployHub to write the IDs here."
+                ? "In the achievement map: Send to AppDeployHub (Game Center: tick its push). Google Play: use AppDeployHub's \"Exportar ZIP (Play Console)\" and import it in Play Console, never the API push (no icons). Then Pull from AppDeployHub to write the IDs here."
                 : manual;
 
         internal static bool IsPackageRegistered(string packageId)
