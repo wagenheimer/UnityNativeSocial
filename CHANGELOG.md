@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.60.0] - 2026-12-09
+- b1b2ed3 feat: Google Play quality targets (first-hour achievements, cloud save) in audit, checklist and docs
+
 ### Added
 - Google Play quality targets: `FirstHour` flag on achievement entries, Setup Audit checks (10+ achievements, 4+ in the first hour, cloud save), two checklist items and the matching README/AGENTS.md sections.
 
