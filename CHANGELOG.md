@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.61.0] - 2026-12-10
+- 3a274be feat: own GameKit bridge for Game Center (Unity 6000.7 removed it)
+
 ## [1.60.0] - 2026-12-09
 - b1b2ed3 feat: Google Play quality targets (first-hour achievements, cloud save) in audit, checklist and docs
 
