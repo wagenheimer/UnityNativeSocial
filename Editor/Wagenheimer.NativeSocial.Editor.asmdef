@@ -6,5 +6,12 @@
     "Wagenheimer.PackageHub.Editor"
   ],
   "includePlatforms": ["Editor"],
-  "autoReferenced": true
+  "autoReferenced": true,
+  "versionDefines": [
+    {
+      "name": "com.rlabrecque.steamworks.net",
+      "expression": "",
+      "define": "WAGENHEIMER_NATIVESOCIAL_STEAM"
+    }
+  ]
 }

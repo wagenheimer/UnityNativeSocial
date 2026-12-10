@@ -1,6 +1,7 @@
 #if !WAGENHEIMER_NATIVESOCIAL_NO_GAMECENTER
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 
 using UnityEditor;
 using UnityEditor.Build;
@@ -24,6 +25,12 @@ namespace Wagenheimer.NativeSocial.Editor
         public void OnPostprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.StandaloneOSX) return;
+
+#if WAGENHEIMER_NATIVESOCIAL_STEAM
+            // A Steam build uses the Steam backend: no Game Center code, so no bridge either.
+            var defines = PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Standalone);
+            if (!defines.Split(';').Contains("DISABLESTEAMWORKS")) return;
+#endif
 
             var app = report.summary.outputPath;
             if (!app.EndsWith(".app") || !Directory.Exists(app))

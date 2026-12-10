@@ -19,7 +19,7 @@ Platform-native social API wrapper for Unity. Replaces Unity's deprecated `Socia
 > | | How the bridge gets into the build |
 > |---|---|
 > | iOS | `Runtime/Plugins/Apple/NativeSocialGameKit.mm` is compiled by Xcode (GameKit.framework linked by its `.meta`) |
-> | macOS | `Editor/Build/GameCenterMacPluginBuildStep.cs` compiles it with `clang` into `App.app/Contents/PlugIns` after the build. **Build the Mac player on a Mac**, and sign the app *after* the Unity build so the library is signed too |
+> | macOS | `Editor/Build/GameCenterMacPluginBuildStep.cs` compiles it with `clang` into `App.app/Contents/PlugIns` after the build (not on Steam builds). **Build the Mac player on a Mac**, and sign the app *after* the Unity build so the library is signed too |
 >
 > **Do not use `UnityEngine.Social` for Game Center** in game code: it no longer reaches Game Center.
 
