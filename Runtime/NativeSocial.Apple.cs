@@ -41,7 +41,7 @@ namespace Wagenheimer.NativeSocial
                 : Math.Min((double)current / total * 100.0, 99.0);
 
             OnLog?.Invoke($"[NativeSocial] iOS ReportProgress('{gcId}') {percent:F1}% for '{locId}'. Game Center shows this as a progress bar until it reaches 100%.");
-            Social.ReportProgress(gcId, percent, success =>
+            AppleGameCenter.ReportAchievement(gcId, percent, (success, error) =>
             {
                 if (success)
                 {
@@ -49,7 +49,7 @@ namespace Wagenheimer.NativeSocial
                 }
                 else
                 {
-                    string err = $"[NativeSocial] iOS ReportProgress FAILED for '{gcId}' ({percent:F1}%). Check if player is authenticated or if '{gcId}' matches the Game Center Achievement ID (vendorIdentifier in App Store Connect).";
+                    string err = $"[NativeSocial] iOS ReportProgress FAILED for '{gcId}' ({percent:F1}%). Check if player is authenticated or if '{gcId}' matches the Game Center Achievement ID (vendorIdentifier in App Store Connect). {error}";
                     Debug.LogWarning(err);
                     OnLog?.Invoke(err);
                 }
@@ -64,7 +64,7 @@ namespace Wagenheimer.NativeSocial
             {
                 if (locId == null) continue;
                 if (_iosMap != null && _iosMap.TryGetValue(locId, out var gcId))
-                    Social.ReportProgress(gcId, 100.0, ok => { if (!ok) Debug.LogWarning($"[NativeSocial] Game Center re-sync of '{gcId}' ({locId}) FAILED."); });
+                    AppleGameCenter.ReportAchievement(gcId, 100.0, (ok, error) => { if (!ok) Debug.LogWarning($"[NativeSocial] Game Center re-sync of '{gcId}' ({locId}) FAILED: {error}"); });
             }
         }
 
@@ -173,19 +173,12 @@ namespace Wagenheimer.NativeSocial
         {
             try
             {
-                if (Social.Active == null)
-                    return "social: Social.Active=NULL (Unity registered no social platform for this build)";
-
-                var user = Social.localUser;
-                if (user == null)
-                    return $"social: Social.Active={Social.Active.GetType().FullName} localUser=NULL";
-
-                return $"social: Social.Active={Social.Active.GetType().FullName} authenticated={user.authenticated} " +
-                       $"id='{user.id}' user='{user.userName}' state={user.state}";
+                return $"gameKit: authenticated={AppleGameCenter.IsAuthenticated} " +
+                       $"id='{AppleGameCenter.PlayerId}' user='{AppleGameCenter.PlayerName}'";
             }
             catch (Exception ex)
             {
-                return $"social: state unreadable ({ex.GetType().Name}: {ex.Message})";
+                return $"gameKit: state unreadable ({ex.GetType().Name}: {ex.Message})";
             }
         }
 

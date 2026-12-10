@@ -15,6 +15,14 @@ unity command script eval "$A.Status()" --project-path "$P"
 Don't run batchmode (`-executeMethod`) while the editor is open: the project is locked. Drive the
 open editor instead.
 
+## CRITICAL for agents working on a game (Unity 6000.7+)
+
+Unity 6000.7 removed Game Center from the engine. If an iOS/Mac build fails with
+`'GameCenter' does not exist in the namespace 'UnityEngine.SocialPlatforms'`, **do not** downgrade Unity or look for a
+setting: set the game's `Packages/manifest.json` to Native Social **v1.61.0 or newer** and remove any `Social.*` /
+`GameCenterPlatform` use from the game's Apple code, calling `NativeSocial` instead. Mac players must be built on a Mac
+and signed after the Unity build (the GameKit library is added to `Contents/PlugIns` by a post-build step).
+
 ## Before you start
 
 - **AppDeployHub session:** the calls use the editor's own session. If `Status()` says *NOT signed

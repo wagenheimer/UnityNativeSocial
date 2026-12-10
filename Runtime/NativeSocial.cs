@@ -7,10 +7,6 @@ using GooglePlayGames;
 using GooglePlayGames.BasicApi;
 #endif
 
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
-using UnityEngine.SocialPlatforms.GameCenter;
-#endif
-
 namespace Wagenheimer.NativeSocial
 {
     /// <summary>
@@ -106,19 +102,6 @@ namespace Wagenheimer.NativeSocial
             _sentUnlocks.Clear();
             _initialized = true;
 
-#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
-            try
-            {
-                // In Unity, GameKit completion banner is disabled by default. Enable it so Apple's native
-                // achievement popup drops down from the top of the screen when progress reaches 100%.
-                UnityEngine.SocialPlatforms.GameCenter.GameCenterPlatform.ShowDefaultAchievementCompletionBanner(true);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[NativeSocial] Failed to enable Apple achievement banner: {ex.Message}");
-            }
-#endif
-
             OnLog?.Invoke($"[NativeSocial] Initialized. Android={_androidMap.Count}, iOS={_iosMap.Count}, Steam={_steamMap.Count}");
             AutoConnectOnInitialize(autoConnect);
         }
@@ -134,9 +117,7 @@ namespace Wagenheimer.NativeSocial
         public static bool IsAuthenticated { get; private set; }
 #elif UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
         /// <summary>
-        /// Whether Game Center currently reports a signed-in player. Unity's deprecated Social facade is the
-        /// only query point Game Center exposes, so this mirrors <c>Social.localUser.authenticated</c> and
-        /// never throws when the native binding is missing (e.g. a player built without ENABLE_GAMECENTER).
+        /// Whether Game Center currently reports a signed-in player (<c>GKLocalPlayer</c>). Never throws when the native binding is missing (e.g. a player built without ENABLE_GAMECENTER).
         /// </summary>
         public static bool IsAuthenticated
         {
@@ -144,7 +125,7 @@ namespace Wagenheimer.NativeSocial
             {
                 try
                 {
-                    return Social.Active != null && Social.localUser != null && Social.localUser.authenticated;
+                    return AppleGameCenter.IsAuthenticated;
                 }
                 catch
                 {
@@ -318,7 +299,7 @@ namespace Wagenheimer.NativeSocial
                 return false;
             }
             OnLog?.Invoke("[NativeSocial] Opening Game Center native achievements UI.");
-            Social.ShowAchievementsUI();
+            AppleGameCenter.ShowAchievements();
             return true;
 #else
             // Steam/standalone: no native UI exists to show, so the caller must provide its own.
@@ -417,7 +398,7 @@ namespace Wagenheimer.NativeSocial
             if (_iosLeaderboardMap.TryGetValue(locId, out var iosId))
             {
                 OnLog?.Invoke($"[NativeSocial] Game Center ReportScore('{iosId}') = {score}.");
-                Social.ReportScore(score, iosId, ok => { if (!ok) Debug.LogWarning($"[NativeSocial] Game Center ReportScore('{iosId}') FAILED for '{locId}'."); });
+                AppleGameCenter.SubmitScore(iosId, score, (ok, error) => { if (!ok) Debug.LogWarning($"[NativeSocial] Game Center ReportScore('{iosId}') FAILED for '{locId}': {error}"); });
             }
             else OnLog?.Invoke($"[NativeSocial] SubmitScore('{locId}') skipped: no Game Center leaderboard mapped.");
 #endif
@@ -450,7 +431,7 @@ namespace Wagenheimer.NativeSocial
             if (locId != null && _iosLeaderboardMap.ContainsKey(locId))
             {
                 OnLog?.Invoke($"[NativeSocial] Opening Game Center leaderboards UI for '{locId}'.");
-                Social.ShowLeaderboardUI();
+                AppleGameCenter.ShowLeaderboards();
                 return true;
             }
             OnLog?.Invoke($"[NativeSocial] ShowLeaderboardUI skipped: no Game Center leaderboard mapped for '{locId}'.");
@@ -540,17 +521,7 @@ namespace Wagenheimer.NativeSocial
 
             Debug.Log("[NativeSocial] Game Center diagnostics before sign-in:\n" + GetAppleDiagnostics());
 
-            try
-            {
-                UnityEngine.SocialPlatforms.GameCenter.GameCenterPlatform.ShowDefaultAchievementCompletionBanner(true);
-            }
-            catch {}
-
-            // UnityEngine.SocialPlatforms.Social (the deprecated Unity Social API) is still the only
-            // entry point Unity exposes for Game Center authentication — GameCenterPlatform itself has
-            // no direct Authenticate method. This is an intentional, unavoidable use of the deprecated
-            // API surface, not leftover code to "clean up"; removing it would break iOS auth entirely.
-            Social.localUser.Authenticate((success, error) =>
+            AppleGameCenter.Authenticate((success, error) =>
             {
                 if (success)
                 {
@@ -688,7 +659,7 @@ namespace Wagenheimer.NativeSocial
             Authenticate(success =>
             {
                 if (success)
-                    Debug.Log($"[NativeSocial] Game Center authentication: Success (User: '{Social.localUser.userName}', ID: '{Social.localUser.id}').");
+                    Debug.Log($"[NativeSocial] Game Center authentication: Success (User: '{AppleGameCenter.PlayerName}', ID: '{AppleGameCenter.PlayerId}').");
                 else
                     Debug.LogWarning($"[NativeSocial] Game Center authentication: Failed. Report: {LastAuthenticationReport}");
                 onComplete?.Invoke(success);
@@ -705,7 +676,7 @@ namespace Wagenheimer.NativeSocial
             Authenticate(success =>
             {
                 if (success)
-                    Debug.Log($"[NativeSocial] Game Center authentication: Success (User: '{Social.localUser.userName}', ID: '{Social.localUser.id}').");
+                    Debug.Log($"[NativeSocial] Game Center authentication: Success (User: '{AppleGameCenter.PlayerName}', ID: '{AppleGameCenter.PlayerId}').");
                 else
                     Debug.LogWarning($"[NativeSocial] Game Center authentication: Failed. Report: {LastAuthenticationReport}");
                 onComplete?.Invoke(success);

@@ -1583,8 +1583,13 @@ NativeSocial.OnAuthenticated += AutoSyncAfterAuth;
             string userString = "None";
             try
             {
+#if UNITY_IOS || (UNITY_STANDALONE_OSX && (!WAGENHEIMER_NATIVESOCIAL_STEAM || DISABLESTEAMWORKS))
+                if (!string.IsNullOrEmpty(AppleGameCenter.PlayerName))
+                    userString = $"{AppleGameCenter.PlayerName} ({AppleGameCenter.PlayerId})";
+#else
                 if (Social.Active != null && Social.localUser != null && !string.IsNullOrEmpty(Social.localUser.userName))
                     userString = $"{Social.localUser.userName} ({Social.localUser.id})";
+#endif
             }
             catch
             {

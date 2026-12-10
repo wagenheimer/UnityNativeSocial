@@ -2,6 +2,18 @@
 
 UPM package. Repo root = package root, installed via git URL, no wrapper Unity project.
 
+## CRITICAL: Game Center does NOT go through `UnityEngine.Social` (Unity 6000.7+)
+
+- Unity 6000.7 **removed** its GameCenter implementation (`UnityEngine.SocialPlatforms.GameCenter` is gone from the
+  player). There is no setting, module or define to restore it.
+- Apple platforms use this package's own GameKit bridge: `Runtime/Plugins/Apple/NativeSocialGameKit.mm` (native),
+  `Runtime/AppleGameCenter.cs` (C#, `internal`), `Editor/Build/GameCenterMacPluginBuildStep.cs` (macOS compile).
+- **Never** add `using UnityEngine.SocialPlatforms.GameCenter`, `GameCenterPlatform` or `Social.*` to an Apple code path,
+  here or in a game. `Social.*` is only acceptable inside Android/GPGS blocks.
+- A new Game Center feature = a new `NSGK_*` C function in the `.mm` + its `DllImport` in `AppleGameCenter.cs`.
+  Callbacks must run on the main thread and go through the single `MonoPInvokeCallback` (IL2CPP).
+- The `.mm` cannot be compile-checked on Windows: only a real iOS/macOS build proves it.
+
 ## Structure
 
 - `Runtime/NativeSocial.cs` — the static entry point. `Initialize(androidMap, iosMap, steamMap)` must be
@@ -16,7 +28,7 @@ UPM package. Repo root = package root, installed via git URL, no wrapper Unity p
   Platform SDKs are wrapped behind `WAGENHEIMER_NATIVESOCIAL_STEAM`/`WAGENHEIMER_NATIVESOCIAL_GPGS` compile-time defines
   (`Runtime/Wagenheimer.NativeSocial.asmdef`'s `versionDefines`, both with an empty `expression` so they
   fire for *any* resolved version of `com.rlabrecque.steamworks.net`/`com.google.play.games` — Game Center
-  needs no such gate, it's built into Unity's iOS and macOS StandaloneOSX support).
+  needs no such gate: it uses the package's own GameKit bridge, see the section above).
 - `Runtime/AchievementTierMap.cs` — reusable per-game `ScriptableObject`: one row per achievement tier
   (`TrophyNumber`/`Tier`/`SteamStat`/`GooglePlayId`/`AppleId`, plus display metadata used only by the
   AppDeployHub exporter below). `LocId(trophyNumber, tier)` is the canonical `"Trophy{N}_{tier}"` string —

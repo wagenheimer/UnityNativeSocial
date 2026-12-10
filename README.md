@@ -5,6 +5,24 @@ Platform-native social API wrapper for Unity. Replaces Unity's deprecated `Socia
 
 > **AI agents:** every button has a no-dialog static call in `NativeSocialAutomation`, runnable in the open editor with `unity command script eval`. Read [AI_AUTOMATION.md](AI_AUTOMATION.md).
 
+> [!IMPORTANT]
+> ## Unity 6000.7+ removed Game Center: use Native Social 1.61.0 or newer
+>
+> Unity 6000.7 **removed the GameCenter implementation** ([release notes](https://unity.com/releases/editor/whats-new/6000.7.0f1):
+> *"iOS: Removed: Removed the GameCenter implementation."*). No Player Setting, module or define brings it back.
+> Older versions of this package fail on iOS with
+> `CS0234: ... 'GameCenter' does not exist in the namespace 'UnityEngine.SocialPlatforms'`.
+>
+> Since **1.61.0** this package calls Apple's GameKit through its own native bridge, on iOS and macOS, in every Unity
+> version. The public `NativeSocial` API did not change.
+>
+> | | How the bridge gets into the build |
+> |---|---|
+> | iOS | `Runtime/Plugins/Apple/NativeSocialGameKit.mm` is compiled by Xcode (GameKit.framework linked by its `.meta`) |
+> | macOS | `Editor/Build/GameCenterMacPluginBuildStep.cs` compiles it with `clang` into `App.app/Contents/PlugIns` after the build. **Build the Mac player on a Mac**, and sign the app *after* the Unity build so the library is signed too |
+>
+> **Do not use `UnityEngine.Social` for Game Center** in game code: it no longer reaches Game Center.
+
 ## Supported Platforms
 
 | Platform | Service | Features |
