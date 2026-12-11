@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.61.2] - 2026-12-11
+- a2a63f1 fix: NativeSocial.IsAuthenticated exists on every build target
+
 ## [1.61.1] - 2026-12-10
 - 334f4f6 fix(mac): do not add the Game Center bridge to Steam builds
 
