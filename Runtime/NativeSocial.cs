@@ -133,6 +133,9 @@ namespace Wagenheimer.NativeSocial
                 }
             }
         }
+#else
+        /// <summary>Always false: this build target has no platform sign-in (Steam, or a desktop build without Game Center).</summary>
+        public static bool IsAuthenticated => false;
 #endif
 
         // ── Report ────────────────────────────────────────────────────
