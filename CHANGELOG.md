@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.0] - 2026-12-11
+- 927d3d5 feat: show the debug overlay through the shared Debug Kit
+
 ## [1.61.3] - 2026-12-11
 - 0496232 fix: debug overlay no longer throws with the new Input System only
 
