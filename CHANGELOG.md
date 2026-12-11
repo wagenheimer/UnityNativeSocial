@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.61.3] - 2026-12-11
+- 0496232 fix: debug overlay no longer throws with the new Input System only
+
 ## [1.61.2] - 2026-12-11
 - a2a63f1 fix: NativeSocial.IsAuthenticated exists on every build target
 
