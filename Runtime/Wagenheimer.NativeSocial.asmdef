@@ -3,7 +3,8 @@
     "rootNamespace":  "Wagenheimer.NativeSocial",
     "references":  [
                        "Google.Play.Games",
-                       "com.rlabrecque.steamworks.net"
+                       "com.rlabrecque.steamworks.net",
+                       "Wagenheimer.DebugKit"
                    ],
     "includePlatforms":  [
 
@@ -22,6 +23,11 @@
                                "name":  "com.google.play.games",
                                "expression":  "",
                                "define":  "WAGENHEIMER_NATIVESOCIAL_GPGS"
+                           },
+                           {
+                               "name":  "com.wagenheimer.debugkit",
+                               "expression":  "1.0.0",
+                               "define":  "WAGENHEIMER_DEBUGKIT"
                            }
                        ]
 }

@@ -4,6 +4,7 @@
     "references": [
         "Wagenheimer.NativeSocial",
         "Wagenheimer.NativeSocial.Editor",
+        "Wagenheimer.DebugKit",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -25,6 +26,11 @@
             "name": "com.rlabrecque.steamworks.net",
             "expression": "",
             "define": "WAGENHEIMER_NATIVESOCIAL_STEAM"
+        },
+        {
+            "name": "com.wagenheimer.debugkit",
+            "expression": "1.0.0",
+            "define": "WAGENHEIMER_DEBUGKIT"
         }
     ],
     "noEngineReferences": false

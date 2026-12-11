@@ -467,29 +467,26 @@ Authenticate with Game Center (iOS) / Google Play Games (Android).
 
 ## In-Game Runtime Debug Overlay (`NativeSocialDebugOverlay`)
 
-Universal in-game UI Toolkit debug panel for testing achievements, authentication, leaderboards, and native UI dialogs in Development Builds and Unity Editor:
+Debug page for testing achievements, authentication, leaderboards, and native UI dialogs in Development Builds and Unity Editor.
+
+**Requires the optional package `com.wagenheimer.debugkit`** (`https://github.com/wagenheimer/UnityDebugKit.git#v1.0.0`), which
+draws the shared floating **DEBUG** button and window. Without it the component compiles to a no-op.
 
 - **Automatic Lifecycle**: Automatically attaches in Editor and Development Builds via `[RuntimeInitializeOnLoadMethod]` — zero manual scene setup required.
-- **Hot-key & Floating Pill**: Toggle anytime with `F7` or click the draggable floating `"🎮 SOCIAL DBG"` button on screen.
-- **Live Status Indicator**: Floating LED dot shows platform connection state (🟢 Green = Connected/Signed in, 🟠 Amber = Initialized/Offline, 🔴 Red = Error/Uninitialized).
+- **Open**: press `F7`, or tap the shared **DEBUG** button and pick **Native Social** (its badge shows the platform connection state).
+- **Unlock Toast**: a short on-screen notice when an achievement completes, even with the window closed.
 - **Interactive Achievement Tester**: Real-time cards for all mapped achievements with live progress bars, `+1 Step`, `+5 Steps`, `✓ Unlock (100%)`, and `↺ Reset` buttons.
 - **Search & Filters**: Search by title, LocID or platform key, filter by target platform (Android / iOS / Steam) and status (In Progress / Completed).
 - **Quick Platform Actions**: 1-click `Authenticate`, `Manual Auth (GPGS)`, `Show Achievements UI`, `Show Leaderboard UI`, and `Re-Sync Completed`.
 - **Manual Command Dispatcher**: Ad-hoc tool to report any custom LocID with delta, current, and total steps, or submit leaderboard scores.
 - **Live Event Log**: Real-time console tracking all `Report`, `Authenticate`, and `SubmitScore` calls with timestamps and severity highlights.
-- **Mobile-Friendly**: Live zoom adjustment (`A-` / `A+`) and full-screen maximize (`⛶`) with PlayerPrefs persistence.
 
 ### Hiding every Wagenheimer debug overlay at once
 
 For screenshots, trailers or store captures, **Tools ▸ Wagenheimer ▸ Debug Overlays** (Package Hub) turns off
-every Wagenheimer overlay together (POOLS, console, RATE, SOCIAL, TRACK, ADS, BUILD, IAP):
-
-- **Hide All Debug Overlays**: hides them in Play Mode right away (PlayerPrefs key `Wagenheimer.DebugOverlays.Hidden` = 1);
-  untick it and they come back. Game code can do the same with `DebugOverlayGate.SetHidden(true)`, also in a development build.
-- **Strip From Builds (current platform)**: adds the `WAGENHEIMER_NO_DEBUG_OVERLAYS` scripting define, so no overlay is created
-  at all, in the Editor or in builds.
-
-Without Package Hub, set that key or define yourself. This overlay's own settings keep working; the shared switch only adds an "off".
+every Wagenheimer overlay together. The switches belong to DebugKit: the PlayerPrefs key
+`Wagenheimer.DebugOverlays.Hidden` = 1 (or `Wagenheimer.DebugKit.DebugKit.SetHidden(true)`) hides them live, and the
+`WAGENHEIMER_NO_DEBUG_OVERLAYS` scripting define keeps them from being created at all.
 
 ## Contributing: compile check before pushing
 

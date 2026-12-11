@@ -3,7 +3,8 @@
   "rootNamespace": "Wagenheimer.NativeSocial.Editor",
   "references": [
     "Wagenheimer.NativeSocial",
-    "Wagenheimer.PackageHub.Editor"
+    "Wagenheimer.PackageHub.Editor",
+    "Wagenheimer.DebugKit"
   ],
   "includePlatforms": ["Editor"],
   "autoReferenced": true,
@@ -12,6 +13,11 @@
       "name": "com.rlabrecque.steamworks.net",
       "expression": "",
       "define": "WAGENHEIMER_NATIVESOCIAL_STEAM"
+    },
+    {
+      "name": "com.wagenheimer.debugkit",
+      "expression": "1.0.0",
+      "define": "WAGENHEIMER_DEBUGKIT"
     }
   ]
 }

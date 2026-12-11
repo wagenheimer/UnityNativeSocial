@@ -102,7 +102,8 @@ UPM package. Repo root = package root, installed via git URL, no wrapper Unity p
 - `Editor/PackageHubBootstrap/` — copied from `UnityIAPHelper`'s, renamed to the
   `Wagenheimer.NativeSocial.PackageHubBootstrap` namespace. Own `.asmdef`, not merged into the main Editor
   assembly.
-- `Runtime/UI/NativeSocialDebugOverlay.cs` — in-game runtime debug overlay (not Editor-only), added to a
+- `Runtime/UI/NativeSocialDebugOverlay*.cs` — in-game debug page (not Editor-only), a `DebugModule` of the
+  optional `com.wagenheimer.debugkit` (no-op stub without it; never add window/button chrome here), added to a
   scene via `Editor/UI/NativeSocialDebugOverlayEditor.cs`'s `AddDebugOverlayToScene()`.
 - `Editor/UpdateChecker.cs` — copy-pasted-and-renamed from the sibling packages
   (UnityRateControl/UnityCloudSave/UnityRewiredHelper), not a shared library. If you fix a bug here, port

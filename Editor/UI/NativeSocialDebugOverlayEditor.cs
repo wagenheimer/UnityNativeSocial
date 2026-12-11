@@ -23,6 +23,10 @@ namespace Wagenheimer.NativeSocial.Editor.UI
             Undo.RegisterCreatedObjectUndo(go, "Create Native Social Debug Overlay");
             Selection.activeGameObject = go;
             Debug.Log("[NativeSocial] Added NativeSocialDebugOverlay to active scene.");
+#if !WAGENHEIMER_DEBUGKIT
+            Debug.LogWarning("[NativeSocial] The debug overlay draws nothing until com.wagenheimer.debugkit is installed " +
+                             "(https://github.com/wagenheimer/UnityDebugKit.git#v1.0.0).");
+#endif
         }
     }
 }

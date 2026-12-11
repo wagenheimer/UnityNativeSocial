@@ -91,7 +91,6 @@ namespace Wagenheimer.NativeSocial.Tests
             var overlay = NativeSocialDebugOverlay.EnsureOverlay();
             Assert.IsNotNull(overlay);
             Assert.AreEqual(KeyCode.F7, overlay.toggleKey);
-            Assert.IsTrue(overlay.showFloatingButton);
 
             Object.DestroyImmediate(overlay.gameObject);
         }
