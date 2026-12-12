@@ -1,5 +1,7 @@
 # Unity Native Social
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/)
+
 Platform-native social API wrapper for Unity. Replaces Unity's deprecated `Social` class with direct platform calls.
 
 
