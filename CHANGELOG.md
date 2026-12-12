@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.1] - 2026-12-12
+- 807d38e docs: add Buy Me a Coffee link
+
 ## [1.62.0] - 2026-12-11
 - 927d3d5 feat: show the debug overlay through the shared Debug Kit
 
