@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.2] - 2026-12-13
+- ed86876 docs: point Buy Me a Coffee link to profile
+
 ## [1.62.1] - 2026-12-12
 - 807d38e docs: add Buy Me a Coffee link
 
