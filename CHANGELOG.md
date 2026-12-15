@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.3] - 2026-12-15
+- 8945a14 docs: sign-in troubleshooting lists Google Auth Platform audience in Testing
+
 ## [1.62.2] - 2026-12-13
 - ed86876 docs: point Buy Me a Coffee link to profile
 
