@@ -86,6 +86,10 @@ Google's plugin frequently maps configuration failures to `Canceled` and hides t
    `App ID from manifest` Google prints.
 3. Common causes: unregistered signing SHA-1 (debug/upload/store key), missing tester access,
    unpublished Play Games changes, wrong Cloud project, empty `com.google.android.gms.games.APP_ID`.
+   **Also check the Cloud project's Google Auth Platform > Audience:** if it is still **Testing**, only listed test
+   users can finish sign-in, and everyone else gets a `Canceled` in under 2 s even with a correct, published
+   SHA-1 (NativeSocial logs this as "too fast for a player to cancel"). Fill the branding page and publish it to
+   **In production**.
 4. Startup prompt was dismissed before? Tap the game's achievements button
    (`NativeSocial.OpenAchievementsUI`) for a fresh manual attempt - progress is never erased.
 
@@ -291,7 +295,8 @@ Write stat as absolute counter** in the map's "Steam unlock model" card.
 | Progress saved in the cloud ([Unity Cloud Save](https://github.com/wagenheimer/UnityCloudSave) or Play Games Snapshots) | Setup Audit and Checklist |
 
 Play Console's "Unlockable within 1 hour" column is computed by Google; it cannot be set by hand. Enabling "Saved games"
-there does nothing without game code. See the [guidelines](https://developer.android.com/games/guidelines).
+there does nothing without game code. NativeSocial itself never uses Play Games Snapshots: a game that keeps its save in
+Unity Cloud Save only uses Play Games for sign-in (`GetServerAuthCode`) and does not need "Saved games" turned on. See the [guidelines](https://developer.android.com/games/guidelines).
 
 ## Editor Dashboard
 

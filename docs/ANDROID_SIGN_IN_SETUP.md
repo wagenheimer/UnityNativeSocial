@@ -50,7 +50,7 @@ Repeat for STORE, UPLOAD-signed direct installs and TEST/local signatures that d
 5. Enter the exact package name and the complete **SHA-1 for that role**. Create/save the client and record its client ID.
 6. If an existing client already matches both package and SHA-1 in the linked project, reuse it instead of making a duplicate. If Google reports the combination is already registered, locate the existing client/project rather than deleting credentials blindly.
 
-If prompted to configure Google Auth Platform branding/audience/consent, finish the required setup. If the OAuth audience is Testing, authorize the actual Google account under its test users; this is separate from the Play Games tester list. Do not assume a generic OAuth verification warning is the cause of a certificate mismatch. Standard Play Games scopes (`games`, `games_lite`, `drive.appdata`) do not themselves require app verification, per Google's setup guide; additional scopes can change requirements.
+If prompted to configure Google Auth Platform branding/audience/consent, finish the required setup. A new Cloud project starts with the audience in **Testing** and an empty branding page. For a released game, fill the branding page (app name, home page, privacy policy, authorized domain, developer contact) and publish the audience to **In production** (Google Auth Platform > Audience > Publish app). While it stays in Testing only the listed test users can finish sign-in, so every other player gets a quick `Canceled`, even with a correct and published SHA-1. For internal tests you can instead authorize the actual Google account under its test users; this is separate from the Play Games tester list. Do not assume a generic OAuth verification warning is the cause of a certificate mismatch. Standard Play Games scopes (`games`, `games_lite`, `drive.appdata`) do not themselves require app verification, per Google's setup guide; additional scopes can change requirements.
 
 ## 4. Link EVERY client in GOOGLE PLAY CONSOLE / PLAY GAMES SERVICES
 
@@ -80,7 +80,7 @@ Do not create a second Play Games game/project just for a different certificate.
 3. Basic platform authentication requires the Android clients/credentials above. Do NOT paste an Android client ID into a Web Client ID field. A separate Web/game-server client is needed only when intentionally using server-side auth-code/backend features; follow that feature's setup separately.
 4. Call `NativeSocial.AutoConnect(...)` at startup, initialize the game's maps, and wire the achievements button to `NativeSocial.OpenAchievementsUI(...)` so users can explicitly retry sign-in.
 5. If the account is missing OAuth consent (NEED_REMOTE_CONSENT / SIGN_IN_REQUIRED), call `NativeSocial.RequestConsent(callback)` (alias of `AuthenticateManually`) to show the consent UI. Use `NativeSocial.ResetManualSignInDeclined()` to re-enable the startup prompt after a configuration fix, instead of wiping game data.
-5. If only remote OAuth/Play Games configuration changed, a rebuild is normally unnecessary. Rebuild when the package, manifest Application ID, SDK/configuration or signing key in the artifact actually changed.
+6. If only remote OAuth/Play Games configuration changed, a rebuild is normally unnecessary. Rebuild when the package, manifest Application ID, SDK/configuration or signing key in the artifact actually changed.
 
 ## 7. Verify local AND Store installations
 
@@ -101,6 +101,7 @@ adb logcat -d -v time -s Unity 'PlayGamesServices[SignInAuthenticator]' SignInCh
 |---|---|
 | `DEVELOPER_ERROR` / `APP NOT CORRECTLY CONFIGURED` | Compare the package, **Cert SHA1 fingerprint** and **App ID from manifest** printed by Google with the linked Play Games credential; then check tester/publication access |
 | `Canceled` in Unity | Does not prove the player cancelled. The Google plugin can map configuration failures to Canceled; inspect the native Android log at the same timestamp |
+| `Canceled` in under 2 s (NativeSocial logs "too fast for a player to cancel") although package + SHA-1 are linked and Published | Open Google Auth Platform > Audience of the linked Cloud project. If it says **Testing**, finish the branding page and publish it to **In production**; then retry with an account that is not a test user. Only if that is already done, capture the native log above |
 | NativeSocial says startup prompt was dismissed before | Startup intentionally suppresses another automatic manual prompt. Tap the game's achievements/sign-in button (`OpenAchievementsUI`) to trigger a fresh manual attempt; do not delete progress |
 | Client exists in Cloud but is absent in Play Games | Verify the linked Cloud project, refresh OAuth clients and add the Android credential |
 | Works locally, fails from Play | Check STORE app signing SHA-1, not upload SHA-1; verify supported signing-key variants |

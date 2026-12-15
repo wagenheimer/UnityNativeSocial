@@ -591,7 +591,7 @@ namespace Wagenheimer.NativeSocial
 
         /// <summary>
         /// (Android) Requests the Google Play Games sign-in UI, including the OAuth consent screen for the
-        /// scopes this game needs (games_lite, drive.appdata). Use this when automatic sign-in returns
+        /// scopes the Google Play Games plugin requests. Use this when automatic sign-in returns
         /// SignInStatus.NotAuthenticated / UiSignInRequired / consent-required, or after a configuration fix.
         /// This is the same flow as <see cref="AuthenticateManually"/>; kept as a clearly-named entry point
         /// so game code and AI agents can find "how to show the missing consent".
@@ -628,8 +628,10 @@ namespace Wagenheimer.NativeSocial
                 // The Editor only has the DummyClient, which always answers Canceled in 0 ms: not a real failure.
                 if (!success && status == SignInStatus.Canceled && elapsed < QuickCancelSeconds && !Application.isEditor)
                     Debug.LogError($"[NativeSocial] GPGS manual sign-in was Canceled after only {elapsed * 1000f:0} ms - too fast for a player to cancel. " +
-                                   "Google rejected this install before showing the sign-in UI: almost always the signing SHA-1 below is not registered for this package " +
-                                   "in Play Console > Play Games Services > Credentials, or the device account is not a tester while Play Games Services is unpublished.\n" +
+                                   "Google rejected this install before showing the sign-in UI. Check, in this order: (1) the signing SHA-1 below is linked for this package " +
+                                   "in Play Console > Play Games Services > Credentials and that credential is Published; (2) the Google Auth Platform audience of the linked Cloud project " +
+                                   "is 'In production' - while it is 'Testing' only listed test users can finish sign-in, even with a correct SHA-1; " +
+                                   "(3) the device account is a Play Games tester while Play Games Services is unpublished.\n" +
                                    GetAndroidDiagnostics());
                 OnLog?.Invoke($"[NativeSocial] GPGS ManuallyAuthenticate: {status} ({success})");
                 LogAuthenticationResult("Google Play Games (Manual)", success, success ? "signed in" : $"{status}. {DescribeSignInFailure(status.ToString())}");
@@ -704,7 +706,7 @@ namespace Wagenheimer.NativeSocial
                 else
                 {
                     // Automatic sign-in failed: try the manual flow, which shows the profile-creation UI
-                    // and the OAuth consent screen for the scopes this game needs (games_lite, drive.appdata).
+                    // and the OAuth consent screen for the scopes the Google Play Games plugin requests.
                     // This covers the common "missing consent" case without game code having to call RequestConsent.
                     Debug.LogWarning($"[NativeSocial] GPGS auto sign-in did not succeed (status={LastSignInStatus}, report={LastAuthenticationReport}). " +
                                      "Retrying with AuthenticateManually to show profile-creation + OAuth consent UI...");
@@ -714,7 +716,7 @@ namespace Wagenheimer.NativeSocial
                             Debug.Log($"[NativeSocial] GPGS manual authentication: Success (User: '{Social.localUser.userName}', ID: '{Social.localUser.id}').");
                         else
                             Debug.LogWarning($"[NativeSocial] GPGS manual authentication: Failed (status={LastSignInStatus}, report={LastAuthenticationReport}). " +
-                                             "Likely remote config: unregistered SHA-1, missing tester access, unpublished Play Games changes, or missing consent. " +
+                                             "Likely remote config: unregistered SHA-1, missing tester access, unpublished Play Games changes, missing consent, or a Google Auth Platform audience still in 'Testing'. " +
                                              "Run NativeSocial.GetAndroidDiagnostics() and check adb logcat.");
                         onComplete?.Invoke(manualSuccess);
                     });
