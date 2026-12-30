@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.63.0] - 2026-12-30
+- b649465 feat: Steam stats shared by several achievements (RaiseSteamStat)
+
 ## [1.62.3] - 2026-12-15
 - 8945a14 docs: sign-in troubleshooting lists Google Auth Platform audience in Testing
 
