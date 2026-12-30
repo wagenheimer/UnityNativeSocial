@@ -4,6 +4,9 @@
   "displayName": "Native Social",
   "description": "Platform-native social API wrapper for Android (Google Play Games), Apple (Game Center on iOS and macOS) and Steam. Replaces Unity's deprecated Social class with direct platform calls.",
   "unity": "2021.3",
+  "documentationUrl": "https://github.com/wagenheimer/UnityNativeSocial#readme",
+  "changelogUrl": "https://github.com/wagenheimer/UnityNativeSocial/blob/master/CHANGELOG.md",
+  "licensesUrl": "https://github.com/wagenheimer/UnityNativeSocial/blob/master/LICENSE",
   "author": {
     "name": "Cezar Wagenheimer",
     "url": "https://github.com/wagenheimer"
@@ -21,7 +24,7 @@
     "defines": [
       {
         "symbol": "WAGENHEIMER_NATIVESOCIAL_STEAM",
-        "description": "Compiles NativeSocial's Steam backend (achievements, leaderboards, Steam auth). Defined automatically inside the NativeSocial assembly when Steamworks.NET is installed (versionDefine); the Build Pipeline also adds it as a global define on Steam profiles so game code can use it.",
+        "description": "Compiles NativeSocial's Steam backend (achievements and stats). Defined automatically inside the NativeSocial assembly when Steamworks.NET is installed (versionDefine); the Build Pipeline also adds it as a global define on Steam profiles so game code can use it.",
         "scope": "global",
         "autoFromPackage": "com.rlabrecque.steamworks.net",
         "requiredWhen": [
@@ -30,7 +33,7 @@
         "platforms": [
           "Standalone"
         ],
-        "docsUrl": "https://github.com/wagenheimer/UnityNativeSocial#steam"
+        "docsUrl": "https://github.com/wagenheimer/UnityNativeSocial/blob/master/docs/STEAMWORKS_SETUP.md"
       },
       {
         "symbol": "WAGENHEIMER_NATIVESOCIAL_GPGS",
@@ -52,6 +55,13 @@
       }
     ]
   },
+  "samples": [
+    {
+      "displayName": "Default Setup",
+      "description": "A bootstrap script that registers the achievement ids at startup.",
+      "path": "Samples~/DefaultSetup"
+    }
+  ],
   "dependencies": {
     "com.wagenheimer.packagehub": "https://github.com/wagenheimer/UnityPackageHub.git"
   }

@@ -13,11 +13,12 @@
 
 - [ ] I read `CONTRIBUTING.md`
 - [ ] The change is covered by tests or a documented manual test plan
-- [ ] Version / CHANGELOG handled when required
+- [ ] I ran `Tools~/compile-check.sh`, or this changes no code
+- [ ] I left `version` and `CHANGELOG.md` alone (the CI writes them)
 - [ ] No unintended files, credentials or generated folders included
 
 ## Testing
 
-<!-- Unity version and platform, or dotnet test output -->
+<!-- Unity version, store and device -->
 
 ## Screenshots (if applicable)

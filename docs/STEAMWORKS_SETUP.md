@@ -1,69 +1,91 @@
-# Steamworks Setup: Achievements and Stats Guide
+# Steam achievements and stats
 
-Complete checklist for setting up Steam achievements and progress stats with NativeSocial.
+What you need: [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) as a UPM package, and access to the app on
+[Steamworks](https://partner.steamgames.com).
 
----
+> **Nothing you save in Steamworks reaches players until you publish it.** Publish new achievements together with the first build that can
+> unlock them.
 
-## 1. Overview of the Architecture
+## 1. In the game
 
-NativeSocial unifies achievements across Steam, Android (Google Play Games), and Apple (Game Center):
-- **Achievement Tier Map (`AchievementTierMap.asset`)**: Defines each trophy, its tiers, platform IDs, progress targets, and I2 Localization terms.
-- **Steam Default Unlock Model**:
-  - **`ExplicitAchievement` (Recommended / Default)**: The game calls `SteamUserStats.SetAchievement("API_NAME")` directly when a tier is completed. This is the most reliable model because it guarantees immediate unlock for both progressive and single-event (story/boolean) achievements.
-  - **`StatThreshold`**: The game only increments stats, and Steamworks unlocks achievements based on threshold rules configured on the Steamworks partner site.
+```csharp
+#if WAGENHEIMER_NATIVESOCIAL_STEAM && !DISABLESTEAMWORKS && UNITY_STANDALONE
+NativeSocial.SteamReady = SteamManager.Initialized; // after SteamAPI.Init()
+#endif
+```
 
----
+`SteamManager` only starts the API. Until `SteamReady` is true every report is skipped, so call `SyncCompleted` with the finished
+achievements once it is.
 
-## 2. Step 1: Create the Stats in Steamworks Partner
+## 2. Choose how progress works
 
-Steamworks has **no bulk import for stats**. Progress stats must exist in Steamworks before you import the achievements definitions.
+### One stat per achievement
 
-1. Open **[Steamworks Partner](https://partner.steamgames.com)** and select your game app.
-2. Navigate to **Edit Steamworks Settings > Stats & Achievements > Stats**.
-3. Create each stat row required by your game (you can view and copy the exact list directly from Unity in **Tools > Wagenheimer > Native Social > Steam Setup**):
+Give each entry its stat and write absolute values:
 
-| Column | Recommended Value | Description |
+```csharp
+{ "bombs_25", new SteamEntry("bombs", "BOMBS_25", SteamUnlockMode.ExplicitAchievement, setStatAbsolute: true) }
+```
+
+### One stat behind several achievements
+
+"Win 5, 10 and 25 levels" are three achievements and one number. Map them without a stat and send the number once:
+
+```csharp
+steamMap["levels_5"]  = new SteamEntry(null, "LEVELS_5");
+steamMap["levels_10"] = new SteamEntry(null, "LEVELS_10");
+
+bool changed = NativeSocial.RaiseSteamStat("levels", levelsWon);     // INT
+changed |= NativeSocial.RaiseSteamStat("hours", minutesPlayed / 60f); // FLOAT
+if (changed) NativeSocial.Flush();                                    // once, after the group
+NativeSocial.SyncCompleted(finishedKeys);
+```
+
+`RaiseSteamStat` never lowers a stat, so another save slot or a new computer cannot take progress back.
+
+### Unlock models
+
+| `SteamUnlockMode` | The game | Steamworks |
 |---|---|---|
-| **API Name** | e.g. `stat_levels` | Must match the `SteamStat` in your `AchievementTierMap`. |
-| **Type** | `INT` | 32-bit integer counter. |
-| **Set By** | `Client` | Allows the game client to report progress. |
-| **Increment Only** | `yes` | Ensures progress never regresses accidentally. |
-| **Default** | `0` | Starting value for new players. |
-| **Min** | `0` | Minimum value. |
-| **Max** | Leave blank or set $\ge$ highest target | Upper limit (must be at or above your highest achievement target). |
+| `ExplicitAchievement` (default) | Calls `SetAchievement` when it is completed | The achievement has that API name |
+| `StatThreshold` | Only writes the stat | Unlocks when the stat reaches the maximum of the achievement |
 
----
+## 3. Create the stats
 
-## 3. Step 2: Export and Bulk-Import Achievements
+Steamworks has no bulk import for stats. In **Edit Steamworks Settings > Stats & Achievements > Stats**, create one row per stat:
 
-1. In Unity, open **Tools > Wagenheimer > Native Social > Steam Setup** (or the **Achievements** tab).
-2. Click **🎮 Export Steam Pack** and select an export destination folder.
-3. NativeSocial generates:
-   - `{AppID}-achievements-definitions.csv`
-   - `{AppID}-achievements-localization.csv` (automatically populated with all translations from I2 Localization)
-   - `icons/` folder with both achieved and dimmed unachieved icons
-   - `stats-to-create.csv`
-   - `README.md`
-4. In Steamworks Partner, navigate to **Stats & Achievements > Achievements**, tab **Bulk Import/Export**:
-   - Click **Configure Languages** to ensure languages match the columns of `{AppID}-achievements-localization.csv`.
-   - Drag and drop `{AppID}-achievements-definitions.csv`, `{AppID}-achievements-localization.csv`, and all files inside `icons/` into the upload dropzone.
-   - Ensure **Delete these achievements** is **NOT** checked.
-   - Click **Save imported data**.
+| Column | Value |
+|---|---|
+| API Name | The name used in the code. It is case-sensitive |
+| Type | `INT` for counters, `FLOAT` for hours |
+| Set By | `Client` |
+| Default | `0` |
+| Max | Empty, or at least the highest target |
 
----
+## 4. Import the achievements
 
-## 4. Step 3: Publish Changes
+In the achievement editor, **Export Steam Pack** writes the files Steamworks accepts:
 
-1. In Steamworks Partner, go to the **Publish** tab under Edit Steamworks Settings.
-2. Review the diff (stats and achievements created/updated).
-3. Click **Prepare for Publishing** and then **Publish to Steam**.
+| File | Content |
+|---|---|
+| `<AppID>-achievements-definitions.csv` | API names, linked stats and targets |
+| `<AppID>-achievements-localization.csv` | Names and descriptions in every language with a translation |
+| `icons/<API_NAME>_ACHIEVED.png`, `_UNACHIEVED.png` | Colour icon and its grey version |
+| `stats-to-create.csv` | The list for step 3 |
 
----
+Then, in **Stats & Achievements > Achievements > Bulk Import/Export**:
 
-## 5. Verification Checklist in Unity
+1. **Reload the page** if it was open while you created the stats. It does not see new ones and reports "stat does not exist".
+2. Use **Configure Languages** so that they match the columns of the localization file.
+3. Drop the CSV files and icons on the upload area, and turn off the automatic grey icons, since the pack has them.
+4. Read the pending changes. The number under "to add" and "to change" should be the ones you expect. Then save.
 
-Run **Tools > Wagenheimer > Native Social > Verify Setup**:
-- [x] **Steamworks SDK**: `com.rlabrecque.steamworks.net` package installed.
-- [x] **App ID**: `SteamAppId` configured in `AchievementTierMap.asset` and matching `steam_appid.txt`.
-- [x] **Steam Stat Names**: All achievement tiers have a valid `SteamStat` name assigned.
-- [x] **Unlock Model**: `SteamDefaultUnlockMode` set to `ExplicitAchievement`.
+An API name that already exists is updated and players keep what they earned. **Never rename the API name of a published achievement.**
+
+## 5. Publish and check
+
+1. Upload the build that reports the achievements.
+2. In **Publish**, review the differences and publish.
+3. Play with the build started by Steam. The Steam console (`steam://open/console`) has `achievement_clear <AppID> <API_NAME>` to test an
+   unlock again.
+4. Run **Tools > Wagenheimer > Native Social > Verify Setup**.

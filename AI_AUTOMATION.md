@@ -1,27 +1,47 @@
-# Driving NativeSocial from an AI agent (no clicks)
+# Setting up a game with an AI agent
 
-Everything the NativeSocial windows do with a button is also a plain static call in
-`Wagenheimer.NativeSocial.Editor.NativeSocialAutomation`, with no dialogs. An agent runs it inside the
-**open** Unity editor with the Unity CLI (the project needs the `com.unity.pipeline` package:
-`unity pipeline install`):
+For agents working on a **game** that uses Native Social. To change the package itself, read [AGENTS.md](AGENTS.md).
+
+## Checklist
+
+1. Add the package and the SDK of each store: [README, Install](README.md#install). On Unity 6000.7+ use version **1.61.0 or newer**.
+2. Call `NativeSocial.Initialize(...)` once in the first scene: [Quick start](README.md#quick-start).
+3. Report with `ReportProgress(key, current, total, completed)`, and open the store screen with `OpenAchievementsUI`: [API](docs/API.md).
+4. Steam: set `NativeSocial.SteamReady`, inside the define: [Steam](docs/STEAMWORKS_SETUP.md).
+5. Mac App Store: `AutoConnect(enablePlatformSocial: true)` in that build only: [Game Center](docs/APPLE_GAME_CENTER.md).
+6. Run `Audit()`, below, and fix what is real.
+7. Tell the user what only they can do: consoles, certificates, publishing and tests on a device.
+
+### Do not
+
+- Do not use `UnityEngine.Social` or `GameCenterPlatform` for Apple. Unity 6000.7 removed it, and downgrading Unity is not the fix.
+- Do not rename the id of a published achievement, or change a published bundle id or package name.
+- Do not create achievements on a store, publish or submit anything unless the user asked for it.
+- Do not reset signing keys, clear player data or reinstall plugins to fix a sign-in. See [below](#google-play-games-sign-in-fails).
+- Do not say the store setup is correct because the audit passed. The audit cannot see the consoles.
+- Do not ask for, read or print passwords or keys.
+
+### Google Play quality targets
+
+Check these when you add or review achievements ([source](https://developer.android.com/games/guidelines)):
+
+- at least 10 achievements, better 40;
+- at least 4 that a new player reliably earns in the first hour. Read the level data to confirm it, then mark them `FirstHour`;
+- progress saved in the cloud, for example with [Cloud Save](https://github.com/wagenheimer/UnityCloudSave).
+
+## Driving the open editor
+
+Every button of the dashboard is also a static call in `Wagenheimer.NativeSocial.Editor.NativeSocialAutomation`, without dialogs. Run them in
+the **open** editor with the Unity CLI. The project needs the `com.unity.pipeline` package (`unity pipeline install`).
 
 ```bash
-P="E:/Path/To/Project"            # always pin the editor
+P="E:/Path/To/Project"            # always name the project
 A="Wagenheimer.NativeSocial.Editor.NativeSocialAutomation"
-unity status --project-path "$P"                      # the editor must be "ready"
+unity status --project-path "$P"  # wait for "ready"
 unity command script eval "$A.Status()" --project-path "$P"
 ```
 
-Don't run batchmode (`-executeMethod`) while the editor is open: the project is locked. Drive the
-open editor instead.
-
-## CRITICAL for agents working on a game (Unity 6000.7+)
-
-Unity 6000.7 removed Game Center from the engine. If an iOS/Mac build fails with
-`'GameCenter' does not exist in the namespace 'UnityEngine.SocialPlatforms'`, **do not** downgrade Unity or look for a
-setting: set the game's `Packages/manifest.json` to Native Social **v1.61.0 or newer** and remove any `Social.*` /
-`GameCenterPlatform` use from the game's Apple code, calling `NativeSocial` instead. Mac players must be built on a Mac
-and signed after the Unity build (the GameKit library is added to `Contents/PlugIns` by a post-build step).
+Do not use batch mode while the editor is open: the project is locked.
 
 ## Before you start
 
@@ -85,5 +105,20 @@ unity command script eval "$A.LastReport" --project-path "$P"
 - *Google Play / Apple IDs missing*: expected until Send + push + Pull.
 - *Google Play Games Plugin not detected*: real when the game ships on Android. Fix it with `InstallPlayGamesPlugin()`.
 - *androidx.fragment version*: real (Play Console flags 1.1.0). Fix it with `ApplyAuditFixes()`.
-- *Steam Scripting Define*: the build pipeline adds it when it builds for Steam (Info).
+- *Steam Scripting Define*: [Build Pipeline](https://github.com/wagenheimer/UnityBuildPipeline) adds it to Steam builds. Without that package, add it yourself.
 - *Game Stats*, *In-Game Achievements button*: optional best practice. Ask the user.
+
+## Google Play Games sign-in fails
+
+`Canceled` rarely means that the player cancelled. Work in this order:
+
+1. Read `NativeSocial.GetAndroidDiagnostics()` from the device log or the debug page: package, application id, **SHA-1** and installer.
+2. Capture a new attempt and look for `DEVELOPER_ERROR` at the same time as Unity's `Canceled`:
+   `adb logcat -d -v time -s Unity 'PlayGamesServices[SignInAuthenticator]' SignInChimeraActivity`
+3. Compare that package and SHA-1 with the Android OAuth client in the **linked** Cloud project, and with the credential in Play Games Services.
+   The Cloud client alone is not enough.
+4. Check the tester account, the audience of the Google Auth Platform, and unpublished Play Games changes.
+5. Confirm that `com.google.android.gms.games.APP_ID` is the numeric Play Games id, not an OAuth client id.
+6. Test a direct install **and** a Play install. They are signed with different certificates.
+
+The full guide, with every console screen, is [docs/ANDROID_SIGN_IN_SETUP.md](docs/ANDROID_SIGN_IN_SETUP.md).

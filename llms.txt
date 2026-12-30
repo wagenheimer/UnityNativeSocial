@@ -1,0 +1,26 @@
+# Native Social for Unity
+
+> Unity package (UPM) with one C# API for achievements, leaderboards and sign-in on Google Play Games, Apple Game Center and Steam. Replaces Unity's deprecated Social class. MIT license, Unity 2021.3 or newer.
+
+Install from git: https://github.com/wagenheimer/UnityNativeSocial.git
+Namespace: Wagenheimer.NativeSocial. Entry point: the static class NativeSocial.
+Unity 6000.7+ needs version 1.61.0 or newer, because Unity removed Game Center.
+
+## Use it in a game
+
+- [README](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/README.md): install, quick start, platforms
+- [Setting up a game with an AI agent](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/AI_AUTOMATION.md): checklist, calls without dialogs, sign-in troubleshooting
+- [API reference](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/API.md): every public call and what each platform does with it
+- [Achievement Tier Map](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/ACHIEVEMENT_MAP.md): all ids and texts in one asset
+
+## Stores
+
+- [Android sign-in](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/ANDROID_SIGN_IN_SETUP.md): certificates and consoles
+- [Game Center](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/APPLE_GAME_CENTER.md): iOS and Mac App Store
+- [Steam](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/STEAMWORKS_SETUP.md): stats, bulk import, publishing
+
+## Optional
+
+- [Editor tools](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/docs/EDITOR_TOOLS.md): dashboard, audit in CI, debug page, defines
+- [Working on the package](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/AGENTS.md): structure and rules
+- [Changelog](https://raw.githubusercontent.com/wagenheimer/UnityNativeSocial/master/CHANGELOG.md)
