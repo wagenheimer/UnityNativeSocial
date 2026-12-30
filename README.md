@@ -281,6 +281,9 @@ Each `SteamEntry` chooses how its achievement is unlocked:
 `SteamEntry.SetStatAbsolute` selects how the stat is written: `true` writes the absolute `current`
 value (legacy), `false` adds the reported `delta` to the stat's cached value.
 
+**One stat behind several achievements** (5, 10 and 25 levels): map those achievements without a stat and send the number once with
+`NativeSocial.RaiseSteamStat("levels", total)` (INT or FLOAT), then `NativeSocial.Flush()` after the group. It never lowers a stat.
+
 `AchievementTierMap` exposes both as map-wide defaults (`SteamDefaultUnlockMode`,
 `SteamSetStatAbsolute`) plus an optional per-tier `SteamAchievement` name (used only in explicit mode,
 `BuildSteamMap` falls back to `SteamStat` when empty). For the legacy behavior pick **Stat threshold +

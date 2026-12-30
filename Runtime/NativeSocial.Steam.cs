@@ -81,6 +81,31 @@ namespace Wagenheimer.NativeSocial
                 SteamUserStats.StoreStats();
         }
 
+        /// <summary>
+        /// Raises a Steam stat to <paramref name="value"/>, for a stat that several achievements share as their progress bar
+        /// ("12/50") or that has no achievement. It never lowers the stat: another save slot or a new device with less progress
+        /// must not take back what the player already has on Steam. The value stays in the local cache: call <see cref="Flush"/>
+        /// once after a group of stats, because Steam limits how often they can be stored.
+        /// </summary>
+        /// <param name="stat">API name of an INT stat on the Steamworks partner site.</param>
+        /// <param name="value">Total reached so far (not the difference since the last call).</param>
+        /// <returns>True when the stat changed and needs a <see cref="Flush"/>. False too when the stat does not exist on Steam
+        /// (or was saved there and not published yet).</returns>
+        public static bool RaiseSteamStat(string stat, int value)
+        {
+            if (!SteamReady || string.IsNullOrEmpty(stat)) return false;
+            if (!SteamUserStats.GetStat(stat, out int now) || value <= now) return false;
+            return SteamUserStats.SetStat(stat, value);
+        }
+
+        /// <summary>Same as <see cref="RaiseSteamStat(string, int)"/> for a FLOAT stat, such as hours played.</summary>
+        public static bool RaiseSteamStat(string stat, float value)
+        {
+            if (!SteamReady || string.IsNullOrEmpty(stat)) return false;
+            if (!SteamUserStats.GetStat(stat, out float now) || value <= now) return false;
+            return SteamUserStats.SetStat(stat, value);
+        }
+
         /// <summary>Re-unlocks every already-completed achievement on Steam, storing once at the end.</summary>
         /// <param name="completedLocIds">LocIDs of achievements to re-unlock, looked up in <see cref="_steamMap"/> to find each Steam achievement API name.</param>
         private static void SyncCompletedSteam(IEnumerable<string> completedLocIds)
