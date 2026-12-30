@@ -2,6 +2,8 @@
 
 Open the dashboard with **Tools > Wagenheimer > Native Social > Dashboard**.
 
+![The Setup Audit tab](../.github/images/setup-audit.png)
+
 | Tab | What it does |
 |---|---|
 | **Setup Audit** | Checks SDKs, defines, startup code, ids and project settings. Many findings have a fix button. Copies a report, or a prompt for an AI agent |
@@ -11,6 +13,8 @@ Open the dashboard with **Tools > Wagenheimer > Native Social > Dashboard**.
 | **Live Tester** | Sign in, report and submit a score by hand in Play Mode |
 | **Checklist** | Release steps for each store console, ticked per computer |
 | **Docs & Updates** | Code to copy and the update check |
+
+![The Checklist tab](../.github/images/checklist.png)
 
 The audit reads your project. It cannot see the store consoles, so a green result does not prove that a certificate is registered or that
 an achievement is published.

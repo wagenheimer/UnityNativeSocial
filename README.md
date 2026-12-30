@@ -109,6 +109,12 @@ flowchart LR
 
 The backend is chosen when the build compiles, so each build contains only the code of its own store.
 
+## In the editor
+
+| Setup Audit finds what is missing | Every achievement and store id in one place |
+|:---:|:---:|
+| [![Setup Audit tab with its checks and fix buttons](.github/images/setup-audit.png)](docs/EDITOR_TOOLS.md) | [![Achievement editor with example trophies and store badges](.github/images/achievement-map.png)](docs/ACHIEVEMENT_MAP.md) |
+
 ## Platforms
 
 | | Google Play Games | Game Center | Steam |

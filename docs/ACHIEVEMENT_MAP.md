@@ -35,6 +35,8 @@ Settings of the whole map: the stores you ship on, the icon folders, the Steam A
 
 ## The editor
 
+![Example map: three trophies, one of them without its Google Play id](../.github/images/achievement-map.png)
+
 Select the asset, or open **Dashboard > Achievements**. Each trophy is a card with its tiers, texts and the stores that still lack an id.
 Search and filters find the gaps, and the language selector shows the texts as players will read them.
 

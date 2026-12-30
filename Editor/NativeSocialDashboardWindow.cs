@@ -68,8 +68,14 @@ namespace Wagenheimer.NativeSocial.Editor
         private void RebuildUI()
         {
             _root.Clear();
-            _root.Add(CreateHeaderBanner());
-            _root.Add(CreateTabBar());
+            // Everything shrinks by default in UI Toolkit: next to a long tab (Setup Audit, Checklist) the header and the tab bar
+            // were squeezed until their texts overlapped. Only the scrolling content may give up height.
+            var header = CreateHeaderBanner();
+            header.style.flexShrink = 0;
+            _root.Add(header);
+            var tabBar = CreateTabBar();
+            tabBar.style.flexShrink = 0;
+            _root.Add(tabBar);
 
             _contentContainer = new ScrollView(ScrollViewMode.Vertical) { style = { flexGrow = 1 } };
             _root.Add(_contentContainer);
